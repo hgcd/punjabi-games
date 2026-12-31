@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Games</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f6f2e8; color: #202a23; font: 16px/1.55 system-ui, sans-serif; }
+  main { width: min(100% - 40px, 880px); margin: clamp(48px, 11vw, 112px) auto; }
+  h1 { margin: 0; font-size: clamp(42px, 8vw, 72px); line-height: 1.05; letter-spacing: -.045em; }
+  header p { margin: 12px 0 32px; color: #536055; }
+  ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+    gap: 16px; padding: 0; margin: 0; list-style: none; }
+  a { display: block; text-decoration: none; color: inherit; border: 1px solid #bfc8b9;
+    border-radius: 14px; padding: 22px; background: #fffdf7; }
+  a:hover { border-color: #41745c; }
+  a:focus-visible { outline: 3px solid #41745c; outline-offset: 4px; }
+  h2 { margin: 0; font-size: 1.35rem; }
+  li p { margin: 8px 0 16px; color: #536055; }
+  .action { color: #246049; font-weight: 650; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Games</h1>
+    <p>A small collection of playable prototypes.</p>
+  </header>
+  <ul aria-label="Available games">
+    <li>
+      <a href="punjabi-games/bowling-harbor/index.html">
+        <h2>Bowling Harbor</h2>
+        <p>Explore Robert’s Punjabi village and collect Gurmukhi letters before the robots find five.</p>
+        <span class="action">Play game <span aria-hidden="true">→</span></span>
+      </a>
+    </li>
+  </ul>
+</main>
+</body>
+</html>
