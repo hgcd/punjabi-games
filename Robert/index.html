@@ -221,8 +221,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </main>
 <dialog id="guide" aria-labelledby="guide-title">
   <h2 id="guide-title">ਕਿਵੇਂ ਖੇਡੀਏ?</h2>
-  <p>ਜਿੱਤਣ ਲਈ ਸਾਰੇ ੩੫ ਅੱਖਰ ਇਕੱਠੇ ਕਰੋ। ਰੌਬਰਟ ਤੇ ਉਸ ਦੇ ਸਾਥੀ ਵੀ ਅੱਖਰ ਲੱਭ ਰਹੇ ਹਨ। ਜੇ ਉਨ੍ਹਾਂ ਨੇ ੭ ਅੱਖਰ ਲੱਭ ਲਏ ਤਾਂ ਤੁਸੀਂ ਹਾਰ ਜਾਓਗੇ।</p>
-  <p>ਘਰਾਂ ਅੰਦਰ, ਛੱਤਾਂ ਉੱਤੇ ਤੇ ਖੇਤਾਂ ਵਿੱਚ ਨੀਲੇ ਅੱਖਰ ਲੱਭੋ। ਅੱਖਰ ਚੁੱਕਣ ਲਈ ਉਸ ਦੇ ਨੇੜੇ ਜਾਓ।</p>
+  <p>ਜਿੱਤਣ ਲਈ ਸਾਰੇ ੩੫ ਅੱਖਰ ਇਕੱਠੇ ਕਰੋ। ਰੌਬਰਟ ਤੇ ਉਸ ਦੇ ਸਾਥੀ ਵੀ ਅੱਖਰ ਲੱਭ ਰਹੇ ਹਨ। ਜੇ ਉਨ੍ਹਾਂ ਕੋਲ ੫ ਅੱਖਰ ਇਕੱਠੇ ਹੋ ਗਏ ਤਾਂ ਤੁਸੀਂ ਹਾਰ ਜਾਓਗੇ।</p>
+  <p>ਪਿੰਡ ਦੀਆਂ ਗਲੀਆਂ, ਛੱਤਾਂ ਤੇ ਖੇਤਾਂ ਵਿੱਚ ਨੀਲੇ ਅੱਖਰ ਲੱਭੋ। ਅੱਖਰ ਚੁੱਕਣ ਲਈ ਉਸ ਦੇ ਨੇੜੇ ਜਾਓ।</p>
   <dl>
     <dt>ਚੱਲੋ</dt><dd>ਤੀਰ ਦੱਬੀ ਰੱਖੋ। ਤੇਜ਼ ਦੌੜਨ ਲਈ ਉੱਪਰ ਦੱਬੋ।</dd>
     <dt>ਮੁੜੋ</dt><dd>ਸਕਰੀਨ ਉੱਤੇ ਉਂਗਲ ਫੇਰੋ।</dd>
@@ -2002,7 +2002,8 @@ function drawResidents(actors, eye, lens, smoke) {
   return actorBuffer.subarray(0,offset);
 }
 
-const robotCount = 20;
+const robotCount = 25;
+const villageRobotCount = 11;
 const squarePatrol = [[-1.8,8], [1.8,9], [-1.9,17], [1.4,21], [8,8], [-3,26]];
 const patrolPoints = roads.flatMap(r=>r.points).filter(([x,z])=>inCore(x,z));
 function inCore(x,z) {
@@ -2022,7 +2023,7 @@ function resetRobots() {
     // Stagger two patrols on opposite sides of the opening road, clear of
     // the player's silhouette even in portrait. The rest scatter farther out.
     const localPatrol = i < 2;
-    const field=i>=8, sector=(i-8)%4;
+    const field = i >= villageRobotCount, sector = (i - villageRobotCount) % 4;
     let x,z;
     do {
       if(localPatrol){
@@ -2054,14 +2055,17 @@ function resetRobots() {
 const robots = [];
 const hitsToDisable = 3;
 
-function canShuffle(robot, x, z) {
+function robotCanWalk(x, z) {
   if (Math.abs(x-pond.x)<13 && Math.abs(z-pond.z)<10 && ((x-pond.x)/12)**2+((z-pond.z)/9)**2<1) return false;
   if (x < bounds.minX + 1 || x > bounds.maxX - 1 || z < bounds.minZ + 1 || z > bounds.maxZ - 1) return false;
   const cell=nearbySolids(x,z);
   const y=cell.length ? terrain(x,z) : 0;
-  if (cell.some(box => box.y1 > y + .08 && box.y0 < y + 1.8 &&
-    x > box.x0 - .45 && x < box.x1 + .45 && z > box.z0 - .45 && z < box.z1 + .45)) return false;
-  return !robots.some(other => other !== robot && (other.x-x)**2+(other.z-z)**2 < 1.12**2);
+  return !cell.some(box => box.y1 > y + .08 && box.y0 < y + 1.8 &&
+    x > box.x0 - .45 && x < box.x1 + .45 && z > box.z0 - .45 && z < box.z1 + .45);
+}
+function canShuffle(robot, x, z) {
+  return robotCanWalk(x,z) &&
+    !robots.some(other => other !== robot && (other.x-x)**2+(other.z-z)**2 < 1.12**2);
 }
 
 const fleeRange = 6.1; // Approximately twenty feet.
@@ -2290,7 +2294,7 @@ function drawRobot(mesh, glow, robot) {
 }
 
 const gurmukhi = [...'ੳਅੲਸਹਕਖਗਘਙਚਛਜਝਞਟਠਡਢਣਤਥਦਧਨਪਫਬਭਮਯਰਲਵੜ'];
-const robotLimit = 7;
+const robotLimit = 5;
 const letterFont = '"Braah One", "Gurmukhi Sangam MN", "Noto Sans Gurmukhi", "Nirmala UI", Raavi, sans-serif';
 const glyphSize = 96, atlasColumns = 7, atlasRows = Math.ceil(gurmukhi.length/atlasColumns);
 const glyphEdges = gurmukhi.map(() => []);
@@ -2336,28 +2340,28 @@ let locations;
 const letterDistricts = [
   { roof:'Blue shutters' },
   { roof:'Square house' },
-  { x: -22, z: 22, radius: 6 },
+  { x: -31, z: 18, radius: 6, patrol: true },
   { roof:'Cotton house' },
-  { x: 2, z: 36, radius: 7 },
+  { x: -5, z: 35, radius: 5, patrol: true },
   { roof:'Mill lane' },
-  { x: -10, z: -72, radius: 11 },
+  { x: -2, z: -74, radius: 7, patrol: true },
   { x: 96, z: 46, radius: 11 },
   { x: 152, z: 52, radius: 12 },
   { roof:'West pump cottage' },
   // Courtyards and lanes in the expanded core.
-  { x:-56, z:44, radius:8 }, { x:-34, z:64, radius:7 },
-  { x:-21, z:48, radius:7 }, { x:-42, z:11, radius:8 },
+  { x:-51, z:43, radius:7, patrol:true }, { x:-34, z:64, radius:7 },
+  { x:-26, z:57, radius:6, patrol:true }, { x:-42, z:11, radius:8 },
   { x:-55, z:-10, radius:8 }, { x:-81, z:-32, radius:9, wheat:true },
   { x:-14, z:26, radius:5 }, { x:12, z:28, radius:6 },
-  { x:20, z:19, radius:6 }, { x:14, z:50, radius:7 },
+  { x:27, z:23, radius:6, patrol:true }, { x:14, z:50, radius:7 },
   { x:17, z:96, radius:8, wheat:true }, { x:31, z:65, radius:8 },
   { x:54, z:57, radius:8 }, { x:56, z:39, radius:7 },
   { x:57, z:12, radius:9 }, { x:36, z:15, radius:8 },
-  { x:35, z:3, radius:6 }, { x:24, z:-11, radius:7 },
+  { x:35, z:-4, radius:7, patrol:true }, { x:24, z:-11, radius:7 },
   { x:1, z:-9, radius:5 }, { x:107, z:-68, radius:8, wheat:true },
   // Remote farmhouses, the southern lane and wheat.
   { x:-147, z:11, radius:9 }, { roof:'East pump house' },
-  { x:3, z:-55, radius:6 }, { x:-60, z:81, radius:10, wheat:true },
+  { x:-10, z:-53, radius:7, patrol:true }, { x:-60, z:81, radius:10, wheat:true },
   { x:77, z:17, radius:10, wheat:true }
 ];
 
@@ -2374,7 +2378,7 @@ function hasCover(ax, ay, az, bx, by, bz) {
 
 function villageLocations() {
   const route = roads.flatMap(road => roadCurve(road.points, road.width));
-  return letterDistricts.map(({x: cx, z: cz, radius, roof, wheat}) => {
+  return letterDistricts.map(({x: cx, z: cz, radius, roof, wheat, patrol}) => {
     if(roof){
       const h=houses.find(h=>h.name===roof);
       const pose=site(h.x,h.z,h.facing), spots=[];
@@ -2397,14 +2401,14 @@ function villageLocations() {
     for (let x = cx - radius; x <= cx + radius; x += .5) {
       for (let z = cz - radius; z <= cz + radius; z += .5) {
         const y = terrain(x,z);
-        if (Math.hypot(x-cx,z-cz) > radius || y < -.45) continue;
+        if (Math.hypot(x-cx,z-cz) > radius || y < -.45 || !robotCanWalk(x,z)) continue;
         if (nearbySolids(x,z).some(box => box.y0 < y + bodyHeight && box.y1 > y + .025 &&
             x > box.x0-.59 && x < box.x1+.59 && z > box.z0-.59 && z < box.z1+.59)) continue;
         const crop = fieldAt(x,z);
         const inWheat = crop?.wheat && x >= crop.x + 2 && x <= crop.x + 42 &&
           z >= crop.z + 2 && z <= crop.z + 38 &&
           !clearTrack.has(Math.floor(x) + ',' + Math.floor(z));
-        if (inWheat) {
+        if (inWheat && !patrol) {
           spots.push({x,z,y,inWheat: true});
           continue;
         }
@@ -2418,6 +2422,21 @@ function villageLocations() {
           }
         }
         const [a,b] = nearest;
+        if (patrol) {
+          // Keep a walkable approach from the lane to the hiding place.
+          if (distance < 1.2**2 || distance > 2.35**2) continue;
+          const steps = Math.ceil(Math.sqrt(distance) / .2);
+          let clear = true;
+          for (let i = 0; i < steps; i++) {
+            const t = i / steps;
+            if (!robotCanWalk(a + (x-a)*t, b + (z-b)*t)) {
+              clear = false;
+              break;
+            }
+          }
+          if (clear) spots.push({x,z,y});
+          continue;
+        }
         if (distance > 9 && hasCover(a, terrain(a,b) + 1.65, b, x, y + 1.22, z) &&
             hasCover(0, 2.25, -4, x, y + 1.22, z)) spots.push({x,z,y});
       }
@@ -2497,8 +2516,11 @@ function collectLetters(dt) {
     const f = letters[i];
     const close = actor => (actor.x-f.x)**2 + (actor.z-f.z)**2 < .94**2;
     const foundByPlayer = close(player) && Math.abs(player.y-f.y) < 1.25;
-    const carrier = foundByPlayer || f.roof ? null :
-      robots.find(r => r.hits < hitsToDisable && !r.stun && close(r));
+    const carrier = foundByPlayer || f.roof ? null : robots.find(r => {
+      if (r.hits >= hitsToDisable || r.stun || !close(r)) return false;
+      const ground = terrain(r.x,r.z);
+      return Math.abs(ground - f.y) < 1 && !hasCover(r.x,ground+.7,r.z,f.x,f.y+.7,f.z);
+    });
     if (!foundByPlayer && !carrier) continue;
     if (foundByPlayer) {
       collected++;
