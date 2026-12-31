@@ -48,10 +48,10 @@
   #forward::before { content:''; position:absolute; bottom:0; width:100%; height:var(--speed,0%);
     background:linear-gradient(#f7d77799,#ea9a4755); border-top:2px solid #ffe6a0; }
   #forward svg { width:70%; height:82%; }
-  #strike { right:calc(var(--right-edge) + 5px); border-radius:50%;
+  #jump { right:calc(var(--right-edge) + 5px); border-radius:50%;
     width:clamp(76px,17vmin,94px); aspect-ratio:1; }
-  #strike svg { width:70%; }
-  #strike:active { transform:scale(.94); background:#956238d9; }
+  #jump svg { width:70%; }
+  #jump:active { transform:scale(.94); background:#956238d9; }
   #scene { user-select:none; -webkit-touch-callout:none; }
   #scene[data-drag] { cursor:grabbing; }
   #outcome { position: fixed; inset: 0; background: #0d1d2c66; text-align: center; z-index: 2; }
@@ -61,6 +61,49 @@
   #resume, #outcome button { border: 0; background: #87deff; color: #112135; border-radius: 10px;
     padding: 11px 23px; font: 20px var(--punjabi-font); cursor: pointer; }
   #error { position: fixed; inset: 40% 20% auto; padding: 20px; background: #22291f; border-radius: 12px; }
+  #goal { position:fixed; bottom:var(--bottom-edge); margin:0 auto; inset-inline:104px;
+    color:#202d2e; text-shadow:0 1px 4px #fff4ce,0 0 9px #fff4ce; text-align:center;
+    font:clamp(14px,2.4vmin,19px)/1.24 var(--punjabi-font); pointer-events:none; }
+  body.home .pad, body.home #goal, body:not(.home) #menu { display:none; }
+  #menu { position:fixed; inset:0; display:grid; align-items:center; padding-left:6vw;
+    background:linear-gradient(90deg,#09242dfc,#0b3036eb 22%,#12343bba 39%,transparent 65%),
+      linear-gradient(0deg,#14252465,transparent 26%); }
+  #menu section { width:41vw; text-align:center; color:#fff5d5; }
+  #menu h1 { margin:.05em 0 .15em; font: min(11.4vw,21vh)/1.26 var(--punjabi-font);
+    transform:rotate(-4deg); text-shadow:0 .045em #c78536,0 .075em #723b20,0 .105em .1em #00161abd; }
+  .ornament { color:#ffd588; font-size:min(2.6vw,5vh); display:flex; align-items:center; justify-content:center; gap:.55em; }
+  .ornament::before,.ornament::after { content:''; width:21%; height:.45em;
+    background:linear-gradient(currentColor 0 0) center / 100% 2px no-repeat,
+      linear-gradient(45deg,transparent 48%,currentColor 49%) right center / .45em .45em no-repeat; }
+  .ornament::after { transform:rotate(180deg); }
+  .choices { display:grid; gap:clamp(9px,2vh,18px); justify-items:center; margin-top:4vh; }
+  .choices button,#back { display:flex; align-items:center; justify-content:center; gap:.55em;
+    width:min(82%,330px); padding:.4em; font:clamp(18px,4vh,32px)/1.25 var(--punjabi-font);
+    border-radius:.58em; cursor:pointer; color:#fff6d9; background:#133f45ec;
+    border:2px solid #f4d9a588; box-shadow:0 4px #051f26a8; transition:transform .15s; }
+  .choices svg { width:.85em; height:.85em; }
+  .choices #play,#back { color:#2e291c; background:linear-gradient(#ffdb76,#f6a832); border-color:#ffe5a0;
+    box-shadow:0 5px #ac581d,0 8px 20px #071e2366; }
+  .choices button:hover,#back:hover { transform:translateY(-2px); }
+  .choices button:active,#back:active { transform:translateY(3px); }
+  #guide { touch-action:pan-y; overscroll-behavior:contain; width:min(450px,93vw); max-height:90dvh; padding:clamp(15px,3vh,28px);
+    border:1px solid #ffe0ac88; background:#102f38; border-radius:22px; color:#fff5db;
+    font:clamp(16px,2.5vh,21px)/1.45 var(--punjabi-font); }
+  #guide::backdrop { background:#071b24ae; }
+  #guide h2 { font:inherit; font-size:1.55em; color:#ffd174; margin:0; }
+  #guide p { margin:.65em 0; }
+  #guide dl { display:grid; grid-template-columns:auto 1fr; gap:.45em .9em; margin:.85em 0; }
+  #guide dt {color:#94e1ed} #guide dd {margin:0}
+  #back {font-size:1em; margin:1em auto .25em;}
+  @media(max-aspect-ratio: 4/5) {
+    #menu { padding:0; background:linear-gradient(#0a2935f7,#10333ece 18%,transparent 37% 64%,#0a2735ea 84%); }
+    #menu section { width:100%; height:100%; display:flex; flex-direction:column; justify-content:space-between;
+      padding:max(5vh,env(safe-area-inset-top)) 0 max(6vh,env(safe-area-inset-bottom)); }
+    #menu h1 { font-size:min(22vw,13vh); }
+    .ornament { font-size:min(6vw,3.5vh); }
+    .choices button { font-size:min(6.5vw,3.4vh); }
+  }
+  @media(max-height:470px) { #guide { font-size:15px; padding:12px 20px; } #guide dl {gap:.15em .7em} }
 </style>
 <!--
 Copyright 2020-2023 The Braah Font Project Authors (https://github.com/artandtype/Braah)
@@ -159,10 +202,35 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 -->
 </head>
-<body>
-<canvas id="scene" aria-label="ਆਲੇ-ਦੁਆਲੇ ਵੇਖਣ ਲਈ ਉਂਗਲ ਘੁਮਾਓ। ਛਾਲ ਮਾਰਨ ਲਈ ਦੋ ਵਾਰ ਛੋਹਵੋ।"></canvas>
+<body class="home">
+<canvas id="scene" aria-label="ਆਲੇ-ਦੁਆਲੇ ਵੇਖਣ ਲਈ ਉਂਗਲ ਘੁਮਾਓ। ਵਾਰ ਕਰਨ ਲਈ ਇੱਕ ਵਾਰ ਛੋਹਵੋ।"></canvas>
 <aside class="letters" id="player-letters" aria-label="ਤੁਹਾਡੇ ਇਕੱਠੇ ਕੀਤੇ ਅੱਖਰ" aria-live="polite"></aside>
 <aside class="letters" id="robot-letters" aria-label="ਰੋਬੋਟਾਂ ਦੇ ਇਕੱਠੇ ਕੀਤੇ ਅੱਖਰ" aria-live="polite"></aside>
+<p id="goal">ਰੌਬਰਟ ਤੋਂ ਪਹਿਲਾਂ ਪੈਂਤੀ ਅੱਖਰ ਲੱਭੋ</p>
+<main id="menu">
+  <section>
+    <header>
+      <div class="ornament">ਪੈਂਤੀ ਦੀ ਦੌੜ</div>
+      <h1>ਰੌਬਰਟ</h1>
+    </header>
+    <div class="choices">
+      <button id="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 3Q5 1 7 2L22 11Q24 12 22 13L7 22Q5 23 5 21Z"/></svg>ਖੇਡੋ</button>
+      <button id="instructions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 6Q7 3 2 5V20Q7 18 12 21Q17 18 22 20V5Q17 3 12 6V21"/></svg>ਹਦਾਇਤਾਂ</button>
+    </div>
+  </section>
+</main>
+<dialog id="guide" aria-labelledby="guide-title">
+  <h2 id="guide-title">ਕਿਵੇਂ ਖੇਡੀਏ?</h2>
+  <p>ਜਿੱਤਣ ਲਈ ਸਾਰੇ ੩੫ ਅੱਖਰ ਇਕੱਠੇ ਕਰੋ। ਰੌਬਰਟ ਤੇ ਉਸ ਦੇ ਸਾਥੀ ਵੀ ਅੱਖਰ ਲੱਭ ਰਹੇ ਹਨ। ਜੇ ਉਨ੍ਹਾਂ ਨੇ ੭ ਅੱਖਰ ਲੱਭ ਲਏ ਤਾਂ ਤੁਸੀਂ ਹਾਰ ਜਾਓਗੇ।</p>
+  <p>ਘਰਾਂ ਅੰਦਰ, ਛੱਤਾਂ ਉੱਤੇ ਤੇ ਖੇਤਾਂ ਵਿੱਚ ਨੀਲੇ ਅੱਖਰ ਲੱਭੋ। ਅੱਖਰ ਚੁੱਕਣ ਲਈ ਉਸ ਦੇ ਨੇੜੇ ਜਾਓ।</p>
+  <dl>
+    <dt>ਚੱਲੋ</dt><dd>ਤੀਰ ਦੱਬੀ ਰੱਖੋ। ਤੇਜ਼ ਦੌੜਨ ਲਈ ਉੱਪਰ ਦੱਬੋ।</dd>
+    <dt>ਮੁੜੋ</dt><dd>ਸਕਰੀਨ ਉੱਤੇ ਉਂਗਲ ਫੇਰੋ।</dd>
+    <dt>ਛਾਲ ਮਾਰੋ</dt><dd>ਸੱਜੇ ਪਾਸੇ ਛਾਲ ਵਾਲਾ ਬਟਨ ਦੱਬੋ।</dd>
+    <dt>ਵਾਰ ਕਰੋ</dt><dd>ਸਕਰੀਨ ਉੱਤੇ ਇੱਕ ਵਾਰ ਛੋਹਵੋ। ਰੋਬੋਟ ਨੂੰ ਤਿੰਨ ਵਾਰ ਮਾਰ ਕੇ ਉਸ ਦੇ ਸਿਰ ਉੱਪਰ ਦਿਸਦੇ ਲਾਲ ਅੱਖਰ ਵਾਪਸ ਲਓ।</dd>
+  </dl>
+  <button id="back">ਵਾਪਸ</button>
+</dialog>
 <div id="outcome" hidden role="dialog" aria-labelledby="result">
   <section><h2 id="result"></h2><p id="summary"></p><button id="again">ਦੁਬਾਰਾ ਖੇਡੋ</button></section>
 </div>
@@ -172,14 +240,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <path d="M10 95H38M14 108H34M18 121H30" stroke-width="4" opacity=".73"/>
   </svg>
 </button>
-<button class="pad" id="strike" aria-label="ਵਾਰ ਕਰੋ" title="ਵਾਰ ਕਰੋ">
-  <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <g transform="rotate(43 32 32)">
-      <path d="M32 5v54" stroke-width="6"/>
-      <rect x="24" y="12" width="16" height="33" rx="6" fill="#eab267"/>
-      <path d="M29 18v18" stroke-width="2"/>
-    </g>
-    <path d="M9 32Q10 19 24 11M16 32Q18 25 24 21M36 46Q48 44 55 33" stroke-width="3"/>
+<button class="pad" id="jump" aria-label="ਛਾਲ ਮਾਰੋ" title="ਛਾਲ ਮਾਰੋ">
+  <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <circle cx="32" cy="12" r="6" fill="currentColor" stroke="none"/>
+    <path d="M14 13 23 24 32 23 41 24 50 13M32 23V35L20 38 14 46M32 35 43 38 50 46"/>
+    <path d="M20 56H44" stroke="#ffd37c" stroke-width="3"/>
   </svg>
 </button>
 <button class="pad" id="pause" aria-label="ਖੇਡ ਰੋਕੋ" title="ਖੇਡ ਰੋਕੋ">
@@ -1202,7 +1267,6 @@ const view = { distance: chaseDistance, pitch: cameraPitch };
 const keys = new Set();
 const forwardButton=document.querySelector('#forward');
 const drive={id:null,speed:0}, look={id:null};
-let lastTap=null;
 let playerRunning = false;
 let jumpQueued = false;
 let lastForward = -Infinity;
@@ -1327,6 +1391,9 @@ function buildResidents() {
   add(-6,-55,-2.5,'carry','a4b9b1','b74c29');
   add(-29,25,.1,'walk','db9c44','744d82',{woman:true});
   add(1,43,-.9,'carry','e0b57b','298988');
+  // Two farmers walking through wheat on opposite sides of the village.
+  add(75,20,1.35,'walk','f1cd8c','b44a32',{hoe:true});
+  add(-78,-29,-.5,'walk','a2bdb5','326281',{hoe:true,elder:true});
   const walkers=[[-50,18],[-39,35],[-27,56],[-52,-4],[17,-3],[49,11],[49,42],
     [21,54],[5,60],[-145,17],[-149,24],[143,54],[147,46],[-91,26],[110,37],[33,28]];
   walkers.forEach(([x,z],i)=>{
@@ -1376,7 +1443,7 @@ function updateResidents(dt) {
     if (v.speed && v.checkPath <= 0) {
       v.checkPath = .08;
       const x = v.x + dx * .28, z = v.z + dz * .28;
-      if (!canShuffle(v,x,z) || (player.x-x)**2 + (player.z-z)**2 < .72**2 ||
+      if ((v.hoe && !fieldAt(x,z)) || !canShuffle(v,x,z) || (player.x-x)**2 + (player.z-z)**2 < .72**2 ||
           villagers.some(other => other !== v && (other.x-x)**2 + (other.z-z)**2 < .85**2)) {
         v.speed = 0;
         v.timer = .42;
@@ -1629,6 +1696,14 @@ function residentModel(v) {
       box(mesh,0,.235,.205,.048,.283,.019,'ba8654');
       for (const y of [.29,.39]) box(mesh,0,y,.22,.028,.029,.015,'fff2bc');
     }
+    if (v.hoe) {
+      // Wooden shaft across the right shoulder, iron socket and flared blade.
+      segment(mesh,local,[.29,.37,.57],[.25,.84,-.86],.028,.035,'ab6936',7);
+      segment(mesh,local,[.254,.796,-.73],[.25,.84,-.86],.049,.047,'424d54');
+      const a=[.19,.81,-.8], b=[.32,.81,-.8], c=[.4,.55,-.99], d=[.11,.55,-.99];
+      quad(mesh,a,b,c,d,color('6c7d85'));
+      quad(mesh,d,c,[.405,.52,-1.01],[.105,.52,-1.01],color('d3d9d3'));
+    }
     if (v.job === 'carry') {
       const grain = [.31,.61,-.10];
       ellipsoid(mesh,...grain,.21,.246,.405,'ddb77d',local,8,5);
@@ -1678,7 +1753,7 @@ function residentModel(v) {
   return parts;
 }
 
-// Append directly to the reusable actor upload buffer, in the same draw as Robert.
+// Append directly to the reusable actor upload buffer, in the same draw as the player.
 let actorBuffer = new Float32Array(262144);
 function drawResident(mesh, offset, v, time, base, distant=false) {
   const sin = Math.sin(v.facing), cos = Math.cos(v.facing);
@@ -1728,6 +1803,8 @@ function drawResident(mesh, offset, v, time, base, distant=false) {
       arm = -.36 - gesture*.5;
       forearm = -1.38 - gesture*1.07 - (side>0 ? pull*.94 : 0);
       yaw = -.25*side;
+    } else if (v.hoe && side>0) {
+      arm=-.77; forearm=-2.37; yaw=.08;
     } else if (v.job==='carry' && side>0) {
       arm = -1.04;
       forearm = -2.91;
@@ -1772,13 +1849,15 @@ function drawResidents(actors, eye, lens, smoke) {
 }
 
 const robotCount = 20;
+const squarePatrol = [[-1.8,8], [1.8,9], [-1.9,17], [1.4,21], [8,8], [-3,26]];
 const patrolPoints = roads.flatMap(r=>r.points).filter(([x,z])=>inCore(x,z));
 function inCore(x,z) {
   return Math.abs(x)<64 && z>-28 && z<72;
 }
 function choosePatrol(robot) {
   // Patrol destinations are road junctions. The search never queries a letter.
-  const [x,z]=patrolPoints[Math.floor(Math.random()*patrolPoints.length)];
+  const route = robot.localPatrol ? squarePatrol : patrolPoints;
+  const [x,z]=route[Math.floor(Math.random()*route.length)];
   robot.goalX=x;
   robot.goalZ=z;
   robot.searchTime=12+random()*19;
@@ -1786,11 +1865,17 @@ function choosePatrol(robot) {
 function resetRobots() {
   robots.length=0;
   for(let i=0;i<robotCount;i++){
-    // Scatter eight through the lanes and three per compass sector in the fields.
+    // Stagger two patrols on opposite sides of the opening road, clear of
+    // the player's silhouette even in portrait. The rest scatter farther out.
+    const localPatrol = i < 2;
     const field=i>=8, sector=(i-8)%4;
     let x,z;
     do {
-      if(field){
+      if(localPatrol){
+        const side = i === 0 ? 1 : -1;
+        x = side * (1.75 + Math.random() * .48);
+        z = (i === 0 ? 7.8 : 16.4) + Math.random() * 1.6;
+      } else if(field){
         const a=(sector+Math.random())*Math.PI/2, r=79+Math.random()*89;
         x=Math.sin(a)*r; z=13+Math.cos(a)*r;
       } else {
@@ -1800,9 +1885,14 @@ function resetRobots() {
       houses.some(h=>Math.abs(x-h.x)<(h.facing%2?h.d:h.w)/2+.65 && Math.abs(z-h.z)<(h.facing%2?h.w:h.d)/2+.65) ||
       villagers.some(v=>(v.homeX-x)**2+(v.homeZ-z)**2<1.4**2) ||
       letters.some(f=>(f.x-x)**2+(f.z-z)**2<4**2));
-    const robot={x,z,facing:Math.atan2(-x,18-z),heading:0,timer:0,steer:0,
-      speed:0,fleeing:false,phase:i,hits:0,stun:0,fall:0};
+    const robot={x,z,localPatrol,facing:Math.atan2(-x,18-z),heading:0,timer:0,steer:0,
+      speed:0,fleeing:false,phase:i,hits:0,stun:0,fall:0,carried:[]};
     choosePatrol(robot);
+    if (localPatrol) {
+      robot.facing = robot.heading = Math.PI;
+      robot.speed = robotPace * 1.64;
+      robot.timer = i === 0 ? 1.6 : 4.8;
+    }
     robots.push(robot);
   }
 }
@@ -1874,7 +1964,8 @@ function updateRobots(dt) {
         if (nearGoal || robot.searchTime<=0) choosePatrol(robot);
         robot.speed = robotPace * (inbound ? 2.35+choice*.9 : choice<.2 ? 0 : choice<.34 ? 3.6 : 1.64);
         const toward = Math.atan2(robot.goalX-robot.x,robot.goalZ-robot.z);
-        robot.heading = toward + (random()-.5)*(inbound ? 1.05 : 3.25);
+        const spread = robot.localPatrol ? .65 : inbound ? 1.05 : 3.25;
+        robot.heading = toward + (random()-.5)*spread;
         if(!robot.speed) robot.scan = robot.facing;
       }
     }
@@ -1914,6 +2005,14 @@ function strikeRobot(x, y, z) {
     robot.sparks = [angle, angle + 2.1 + random() * 1.7, angle + 4.8 + random() * .55];
     if (robot.hits === hitsToDisable) {
       robot.shutdown = 0;
+      if (robot.carried.length) {
+        for (const slot of robot.carried) playerLetters.append(slot);
+        collected += robot.carried.length;
+        stolen -= robot.carried.length;
+        robot.carried.length = 0;
+        pickups.push({x:robot.x, y:terrain(robot.x,robot.z)+1.7, z:robot.z, age:0, phase:angle});
+        showScore();
+      }
     }
     return true;
   }
@@ -2037,7 +2136,7 @@ function drawRobot(mesh, glow, robot) {
 }
 
 const gurmukhi = [...'ੳਅੲਸਹਕਖਗਘਙਚਛਜਝਞਟਠਡਢਣਤਥਦਧਨਪਫਬਭਮਯਰਲਵੜ'];
-const robotLimit = 10;
+const robotLimit = 7;
 const letterFont = '"Braah One", "Gurmukhi Sangam MN", "Noto Sans Gurmukhi", "Nirmala UI", Raavi, sans-serif';
 const glyphSize = 96, atlasColumns = 7, atlasRows = Math.ceil(gurmukhi.length/atlasColumns);
 const glyphEdges = gurmukhi.map(() => []);
@@ -2046,11 +2145,20 @@ const playerLetters = document.querySelector('#player-letters');
 const robotLetters = document.querySelector('#robot-letters');
 const outcome = document.querySelector('#outcome');
 let collected, stolen, finished, huntTime;
-let paused=false;
+let paused=false, onMenu=true;
+const guide=document.querySelector('#guide');
+document.querySelector('#instructions').addEventListener('click',()=>guide.showModal());
+document.querySelector('#back').addEventListener('click',()=>guide.close());
+document.querySelector('#play').addEventListener('click',()=>{
+  onMenu=false;
+  document.body.classList.remove('home');
+  keys.clear();
+  releaseControls();
+});
 const pauseDialog=document.querySelector('#pause-dialog');
 const digits=n=>String(n).replace(/[0-9]/g,d=>'੦੧੨੩੪੫੬੭੮੯'[d]);
 function setPaused(value) {
-  if(finished || paused===value) return;
+  if(onMenu || finished || paused===value) return;
   paused=value;
   keys.clear();
   releaseControls();
@@ -2185,9 +2293,11 @@ function startHunt() {
   showScore();
 }
 
+let scoreRevision = 0;
 function showScore() {
+  scoreRevision++;
   const lost = stolen >= robotLimit;
-  if (!lost && letters.length) return;
+  if (!lost && collected < gurmukhi.length) return;
   finished = true;
   releaseControls();
   document.querySelector('#result').textContent = lost ? 'ਰੋਬੋਟ ਜਿੱਤ ਗਏ!' : 'ਤੁਸੀਂ ਜਿੱਤ ਗਏ!';
@@ -2233,7 +2343,9 @@ function collectLetters(dt) {
     const f = letters[i];
     const close = actor => (actor.x-f.x)**2 + (actor.z-f.z)**2 < .94**2;
     const foundByPlayer = close(player) && Math.abs(player.y-f.y) < 1.25;
-    if (!foundByPlayer && (f.roof || !robots.some(r => r.hits < hitsToDisable && !r.stun && close(r)))) continue;
+    const carrier = foundByPlayer || f.roof ? null :
+      robots.find(r => r.hits < hitsToDisable && !r.stun && close(r));
+    if (!foundByPlayer && !carrier) continue;
     if (foundByPlayer) {
       collected++;
       pickups.push({x:f.x,y:f.y+(f.inWheat?.65:1.13),z:f.z,age:0,phase:f.phase});
@@ -2242,6 +2354,7 @@ function collectLetters(dt) {
     glyph.lang = 'pa';
     glyph.dataset.glyph = f.glyph;
     glyph.textContent = gurmukhi[f.glyph];
+    if (carrier) carrier.carried.push(glyph);
     (foundByPlayer ? playerLetters : robotLetters).append(glyph);
     letters.splice(i,1);
     showScore();
@@ -2315,7 +2428,7 @@ function traceGlyph(pixels, size) {
 
 function drawGlyph(mesh, glyph, x, y, z, size, angle, red = false) {
   const cos = Math.cos(angle), sin = Math.sin(angle);
-  const halfDepth = size * .082;
+  const halfDepth = size * .052;
   const style = red ? 2 : 0;
   function point(u, v, depth) {
     const across = (u - .5) * size;
@@ -2351,6 +2464,21 @@ function hudGeometry(height,animate) {
   return {mesh:new Float32Array(mesh),anchors:new Float32Array(anchors)};
 }
 
+// Face the camera and rise with the robot during its hit reaction.
+function drawCarriedLetters(mesh, robot) {
+  const flight = Math.min(1, (hitStun - robot.stun) / .34);
+  const base = terrain(robot.x, robot.z) + 2.23 + 1.16 * flight * (1 - flight);
+  const rightX = -Math.cos(player.facing), rightZ = Math.sin(player.facing);
+  for (const [i, slot] of robot.carried.entries()) {
+    const row = Math.floor(i / 3);
+    const count = Math.min(3, robot.carried.length - row * 3);
+    const offset = (i % 3 - (count - 1) / 2) * .53;
+    const y = base + row * .55 + .055 * Math.sin(huntTime * 3 + i);
+    drawGlyph(mesh, Number(slot.dataset.glyph), robot.x + rightX * offset, y,
+      robot.z + rightZ * offset, .65, player.facing + Math.PI, true);
+  }
+}
+
 function drawLetter(mesh, glow, letter) {
   const { x, y: floor, z, glyph, phase } = letter;
   const t = huntTime + phase;
@@ -2361,7 +2489,9 @@ function drawLetter(mesh, glow, letter) {
   if (distance > 60) return;
   const scale = letter.inWheat ? 1 - smoothstep(13,20,distance) : letter.roof ? 1 - smoothstep(19,30,distance) : 1;
   if (scale <= 0) return;
-  drawGlyph(mesh, glyph, x, y, z, 1.21 * scale, 2 * t);
+  // Turn the readable face toward the viewer on both halves of the spin.
+  const angle=2*t;
+  drawGlyph(mesh,glyph,x,y,z,1.21*scale,angle+(Math.cos(angle-player.facing)>0?Math.PI:0));
   const right = Math.cos(player.facing), back = -Math.sin(player.facing);
   const rim = a => [x + .48*scale*right*Math.cos(a),y+.65*scale*Math.sin(a),z+.48*scale*back*Math.cos(a)];
   const pulse = .44 + .09 * Math.sin(t*4);
@@ -2474,7 +2604,7 @@ function pressed(code) {
   return keys.has(code);
 }
 function update(dt) {
-  if (paused || finished) return;
+  if (onMenu || paused || finished) return;
   player.idle += dt;
   player.jumpAge += dt;
   for (const puff of dust) if (puff.age < .38) puff.age += dt;
@@ -2894,13 +3024,16 @@ function start() {
       return smoothstep(.24, .46, texture2D(sunMap, uv).r * 18. - 4. - world.y);
     }
     void main() {
-      if (effect == 1) { gl_FragColor = vec4(shade, 1.); return; }
+      // The sky is CSS behind the transparent canvas. Zero-intensity glow
+      // must leave it transparent, including around letter and eye halos.
+      if (effect == 1) { gl_FragColor = vec4(shade, max(shade.r,max(shade.g,shade.b))); return; }
       if (effect == 2) { gl_FragColor = vec4(shade.r * mix(vec3(1., .99, .97), vec3(1., .79, .54), shade.b), shade.g); return; }
       if (effect == 3 || effect == 4) {
         vec3 face = shade.b >= 2. ? vec3(1., .43, .46) : vec3(.36, .79, 1.);
         if (effect == 4) face = shade.b >= 2. ? vec3(.91,.095,.13) : vec3(.025,.34,.93);
         if (mod(shade.b, 2.) > .5) {
-          gl_FragColor = vec4(face * shade.r, 1.);
+          vec3 edge = shade.b >= 2. ? vec3(1.,.42,.32) : vec3(.17,.66,1.);
+          gl_FragColor = vec4(mix(face,edge,1.-shade.r*.56),1.);
         } else {
           if (texture2D(letterAtlas, shade.rg).a < .5) discard;
           gl_FragColor = vec4(face, 1.);
@@ -2960,7 +3093,7 @@ function start() {
   const land = gl.createBuffer(), avatar = gl.createBuffer();
   const hudBuffer=gl.createBuffer(), anchorBuffer=gl.createBuffer();
   const anchor=gl.getAttribLocation(program,'anchor');
-  let hudWidth=0,hudHeight=0,hudCount=0,hudVertices=0;
+  let hudWidth=0,hudHeight=0,hudRevision=-1,hudVertices=0;
   const { vertices, batches } = packScenery();
   gl.bindBuffer(gl.ARRAY_BUFFER, land);
   gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
@@ -2991,7 +3124,7 @@ function start() {
     sceneTime+=elapsed;
     accumulator += elapsed;
     while (accumulator >= 1 / 120) {
-      update(1 / 120);
+      if(!onMenu) update(1 / 120);
       accumulator -= 1 / 120;
     }
     const scale = Math.min(devicePixelRatio || 1, 1.5, 1920 / canvas.clientWidth, 1200 / canvas.clientHeight);
@@ -3002,11 +3135,15 @@ function start() {
       canvas.height = height;
     }
     gl.uniform1f(seconds, sceneTime % 10000);
-    gl.uniform3f(actor, player.x, player.y, player.z);
+    // Stage Robert on the village road. No hunt simulation runs behind the menu.
+    const portraitMenu=width/height<=.8;
+    const distance=portraitMenu ? 3.85 : 2.36;
+    const heroX=portraitMenu ? 0 : -.44*distance*width/height*Math.tan(Math.PI/5.7);
+    gl.uniform3f(actor,onMenu?heroX:player.x,onMenu?0:player.y,onMenu?0:player.z);
     gl.uniform1f(surface, player.floor);
     gl.viewport(0, 0, width, height);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    const { eye, target } = camera(elapsed);
+    const { eye, target } = onMenu ? {eye:[0,1.26,-distance],target:[0,.96,0]} : camera(elapsed);
     const lens = perspective(width / height);
     const matrix = lookAt(eye, target);
     gl.uniformMatrix4fv(projection, false, lens);
@@ -3018,20 +3155,36 @@ function start() {
     drawCrops(bindVertexBuffer);
     gl.uniform1i(crops, 0);
     gl.uniform1i(scenery, 0);
-    const actors = character(), glow = [], smoke = [];
-    for (const robot of robots) {
+    const actors = onMenu?[]:character(), glow = [], smoke = [], glyphMesh = [];
+    if(onMenu){
+      const t=animateHud?sceneTime:0;
+      drawRobot(actors,glow,{x:heroX,z:0,facing:Math.PI-.27+.12*Math.sin(t*1.25),
+        phase:.85+.16*Math.sin(t*2),stun:0,fall:0,hits:0,speed:1});
+    } else for (const robot of robots) {
       const dx=robot.x-eye[0], dz=robot.z-eye[2], depth=-(dx*matrix[2]+dz*matrix[10]);
       if(depth < -2 || depth>65 || Math.abs(dx*matrix[0]+dz*matrix[8])*lens[0]>depth+3) continue;
       drawRobot(actors, glow, robot);
+      if (robot.carried.length) drawCarriedLetters(glyphMesh, robot);
       shutdownSmoke(smoke, robot);
     }
     const mesh = drawResidents(actors, eye, lens, smoke);
     bindVertexBuffer(avatar);
     gl.bufferData(gl.ARRAY_BUFFER, mesh, gl.DYNAMIC_DRAW);
     gl.drawArrays(gl.TRIANGLES, 0, mesh.length / 6);
-    if (letters.length) {
-      const glyphMesh = [];
-      for (const letter of letters) {
+    if (onMenu || letters.length || glyphMesh.length) {
+      if(onMenu) {
+        const t=animateHud?sceneTime:0;
+        for(const [glyph,dx,y] of [[0,.86,1.57],[1,-.76,1.96],[2,-.88,.96]]){
+          const offset=portraitMenu?.86:Math.min(1.18,width/canvas.height*.7);
+          const x=heroX+dx*offset;
+          const height=y+.072*Math.sin(t*1.8+glyph*2);
+          drawGlyph(glyphMesh,glyph,x,height,.16,.42,Math.PI+.21*Math.sin(t+glyph));
+          for(let i=0;i<16;i++){
+            const ray=a=>[x+.29*Math.cos(a),height+.29*Math.sin(a),.16,0,0,0];
+            glow.push(x,height,.16,0,.4,.83,...ray(i*Math.PI/8),...ray((i+1)*Math.PI/8));
+          }
+        }
+      } else for (const letter of letters) {
         const x=letter.x-eye[0], y=letter.y+1-eye[1], z=letter.z-eye[2];
         const depth=-(x*matrix[2]+y*matrix[6]+z*matrix[10]);
         if(depth < -1 || Math.abs(x*matrix[0]+z*matrix[8])*lens[0]>depth+2) continue;
@@ -3059,13 +3212,12 @@ function start() {
       gl.disable(gl.BLEND);
       gl.uniform1i(effect, 0);
     }
-    if (!collected && !stolen) hudCount=0;
     if (collected || stolen) {
       const w=canvas.clientWidth,h=canvas.clientHeight;
       bindVertexBuffer(hudBuffer);
-      if(hudCount!==collected+stolen || hudWidth!==w || hudHeight!==h){
+      if(hudRevision!==scoreRevision || hudWidth!==w || hudHeight!==h){
         const {mesh,anchors}=hudGeometry(h,animateHud);
-        hudWidth=w; hudHeight=h; hudCount=collected+stolen;
+        hudWidth=w; hudHeight=h; hudRevision=scoreRevision;
         hudVertices=mesh.length/6;
         gl.bufferData(gl.ARRAY_BUFFER,mesh,gl.STATIC_DRAW);
         gl.bindBuffer(gl.ARRAY_BUFFER,anchorBuffer);
@@ -3091,6 +3243,7 @@ function start() {
 const controls = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ArrowLeft', 'ArrowRight',
   'ArrowUp', 'ArrowDown', 'KeyR', 'KeyX']);
 window.addEventListener('keydown', event => {
+  if(onMenu) return;
   if(event.code==='KeyP' && !event.repeat && !event.metaKey && !event.ctrlKey && !event.altKey){
     event.preventDefault();
     setPaused(!paused);
@@ -3111,7 +3264,7 @@ window.addEventListener('blur', () => { keys.clear(); clearActions(); });
 for(const type of ['gesturestart','gesturechange','gestureend','dblclick']) {
   window.addEventListener(type,event=>event.preventDefault(),{passive:false});
 }
-for(const el of [canvas,forwardButton,document.querySelector('#strike')]){
+for(const el of [canvas,forwardButton,document.querySelector('#jump')]){
   el.addEventListener('touchend',event=>{if(event.cancelable)event.preventDefault();},{passive:false});
 }
 
@@ -3140,10 +3293,9 @@ function stopLook() {
 function releaseControls() {
   stopForward();
   stopLook();
-  lastTap=null;
 }
 forwardButton.addEventListener('pointerdown',event=>{
-  if(paused || finished || event.button!==0 || drive.id!==null) return;
+  if(onMenu || paused || finished || event.button!==0 || drive.id!==null) return;
   event.preventDefault();
   drive.id=event.pointerId;
   forwardButton.setPointerCapture(drive.id);
@@ -3156,7 +3308,7 @@ for(const type of ['pointerup','pointercancel','lostpointercapture']){
   });
 }
 canvas.addEventListener('pointerdown',event=>{
-  if(paused || finished || event.button!==0 || look.id!==null) return;
+  if(onMenu || paused || finished || event.button!==0 || look.id!==null) return;
   event.preventDefault();
   Object.assign(look,{id:event.pointerId,x:event.clientX,y:event.clientY,start:event.timeStamp,drag:false});
   canvas.setPointerCapture(look.id);
@@ -3166,7 +3318,6 @@ function dragView(event) {
   const dx=event.clientX-look.x, dy=event.clientY-look.y;
   if(!look.drag && dx*dx+dy*dy<36) return;
   look.drag=true;
-  lastTap=null;
   canvas.setAttribute('data-drag','');
   const scale=2.65/Math.max(320,Math.min(canvas.clientWidth,canvas.clientHeight));
   player.facing-=dx*scale;
@@ -3178,27 +3329,24 @@ canvas.addEventListener('pointermove',dragView);
 canvas.addEventListener('pointerup',event=>{
   if(event.pointerId!==look.id) return;
   dragView(event);
-  const {clientX:x,clientY:y,timeStamp:time}=event;
-  if(look.drag || time-look.start>250) lastTap=null;
-  else if(lastTap && time-lastTap.time<=320 && Math.hypot(x-lastTap.x,y-lastTap.y)<48){
-    beginAction('Space',time);
-    lastTap=null;
-  } else lastTap={x,y,time};
+  if (!look.drag && event.timeStamp - look.start <= 300) {
+    beginAction('KeyX', event.timeStamp);
+  }
   stopLook();
 });
 for(const type of ['pointercancel','lostpointercapture']) {
   canvas.addEventListener(type,event=>{
-    if(event.pointerId===look.id){lastTap=null;stopLook();}
+    if(event.pointerId===look.id) stopLook();
   });
 }
-const strikeButton=document.querySelector('#strike');
-strikeButton.addEventListener('pointerdown',event=>{
-  if(paused || finished || event.button!==0) return;
+const jumpButton=document.querySelector('#jump');
+jumpButton.addEventListener('pointerdown',event=>{
+  if(onMenu || paused || finished || event.button!==0) return;
   event.preventDefault();
-  beginAction('KeyX',event.timeStamp);
+  beginAction('Space',event.timeStamp);
 });
-strikeButton.addEventListener('click',event=>{
-  if(!paused && !finished && event.detail===0) beginAction('KeyX',event.timeStamp);
+jumpButton.addEventListener('click',event=>{
+  if(!paused && !finished && event.detail===0) beginAction('Space',event.timeStamp);
 });
 document.querySelector('#again').onclick = reset;
 if (gl) {
