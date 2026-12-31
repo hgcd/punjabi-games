@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pa-Guru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#3b547a">
+  <title>ਸ਼ਬਦ ਜੋੜ</title>
+  <link rel="stylesheet" href="game.css">
+  <script defer src="words.js"></script>
+  <script defer src="engine.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <main id="home">
+    <header class="diamonds">
+      <h1>ਸ਼ਬਦ ਜੋੜ</h1>
+      <button id="resume" class="button" hidden>ਖੇਡ ਜਾਰੀ ਰੱਖੋ</button>
+    </header>
+    <h2>ਖੇਡ ਦਾ ਪੱਧਰ ਚੁਣੋ</h2>
+    <section class="options">
+      <button data-level="easy"><span>ਸੌਖਾ</span><b>★</b><span>ਖੇਡੋ</span></button>
+      <button data-level="medium"><span>ਦਰਮਿਆਨਾ</span><b>★ ★</b><span>ਖੇਡੋ</span></button>
+      <button data-level="hard"><span>ਔਖਾ</span><b>★ ★ ★</b><span>ਖੇਡੋ</span></button>
+      <button data-level="practice"><span>ਅਭਿਆਸ</span><svg viewBox="0 0 56 48" aria-hidden="true"><path d="M1 14 28 1 55 14 28 27ZM11 23 28 31 45 23V36L28 46 11 36ZM49 18H52V29H49Z"/></svg><span>ਖੇਡੋ</span></button>
+    </section>
+  </main>
+
+  <main id="game" class="diamonds" hidden>
+    <div class="table">
+      <button class="button" id="menu">ਮੀਨੂ</button>
+      <section id="score"><span>ਤੁਹਾਡੇ ਅੰਕ</span><strong id="mine">੦</strong></section>
+      <div id="status" aria-live="polite"></div>
+      <div id="bag"><span>ਥੈਲੇ ਵਿੱਚ</span><strong></strong></div>
+      <button class="button" id="shuffle">ਰਲਾਓ</button>
+      <button class="button" id="exchange">ਬਦਲੋ</button>
+      <button class="button" id="recall">ਵਾਪਸ ਲਓ</button>
+
+      <section id="surface">
+        <div id="board" aria-label="ਖੇਡ ਦਾ ਬੋਰਡ"></div>
+        <div class="tray">
+          <div id="rack" aria-label="ਤੁਹਾਡੇ ਅੱਖਰ"></div>
+          <button id="play" class="button">ਵਾਰੀ ਛੱਡੋ</button>
+        </div>
+      </section>
+
+      <button class="button" id="dictionary">ਸ਼ਬਦਕੋਸ਼</button>
+      <section id="opponent">
+        <img src="simran.jpg" alt="ਸਿਮਰਨ" draggable="false">
+        <div><span>ਸਿਮਰਨ</span><small id="level"></small></div>
+        <strong id="hers">੦</strong>
+        <div id="backs" aria-hidden="true"></div>
+      </section>
+      <button class="button aid" id="hint">
+        <svg viewBox="0 0 48 48"><circle cx="19" cy="19" r="14"/><path d="M29 29 44 44"/></svg>ਸੰਕੇਤ
+      </button>
+      <button class="button aid" id="radar">
+        <svg viewBox="0 0 48 48"><path d="M43 20A19 19 0 1 1 28 5M35 22A11 11 0 1 1 26 13M24 24 43 5M35 13V7M35 13H41"/><circle cx="24" cy="24" r="3"/></svg>ਖਾਨੇ ਵੇਖੋ
+      </button>
+      <button class="button aid" id="wild">
+        <svg viewBox="0 0 48 48"><path stroke-width="5" d="M24 4V44M7 14 41 34M7 34 41 14"/></svg>ਮਨਪਸੰਦ ਅੱਖਰ<sup>੧</sup>
+      </button>
+      <button class="button aid" id="swap">
+        <svg viewBox="0 0 48 48"><path d="M15 8A18 18 0 0 0 19 41M5 7 16 7 15 18M33 40A18 18 0 0 0 29 7M43 41 32 41 33 30"/></svg>ਮੁਫ਼ਤ ਬਦਲੀ<sup>੧</sup>
+      </button>
+    </div>
+  </main>
+  <dialog id="popup" class="diamonds" aria-labelledby="question">
+    <h2 id="question"></h2>
+    <div id="content"></div>
+    <div id="actions"></div>
+  </dialog>
+</body>
+</html>

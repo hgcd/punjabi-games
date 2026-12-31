@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pa-Guru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ਅੱਠ ਸ਼ਬਦ</title>
+<link rel="stylesheet" href="style.css">
+<body>
+<header>
+ <nav>
+ <a href="../index.html" aria-label="ਸਾਰੀਆਂ ਖੇਡਾਂ"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></a>
+ <button id="stats" aria-label="ਅੰਕੜੇ"><svg viewBox="0 0 24 24"><path d="M4 20V10h5v10m0 0V4h6v16m0 0v-7h5v7zM4 20h16"/></svg></button>
+ <button id="help" aria-label="ਕਿਵੇਂ ਖੇਡੀਏ"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3q-1 .4-1 2m0 3h.01"/></svg></button>
+ </nav>
+ <h1>ਅੱਠ ਸ਼ਬਦ</h1>
+ <div class="tabs"><button id="daily">ਰੋਜ਼ਾਨਾ</button><button id="practice">ਅਭਿਆਸ</button></div>
+</header>
+<main>
+ <section class="status">
+ <span>ਕੋਸ਼ਿਸ਼ਾਂ <b id="tries"></b></span>
+ <output id="word" aria-live="polite"></output>
+ <span>ਲੱਭੇ <b id="found"></b></span>
+ </section>
+ <div id="boards"></div>
+ <div id="keys">
+  <div id="letters"></div>
+  <div id="key-actions"></div>
+ </div>
+ <button id="result" hidden>ਨਤੀਜਾ ਵੇਖੋ</button>
+ <button id="reset" hidden>ਨਵੀਂ ਖੇਡ</button>
+</main>
+<dialog><button id="close" aria-label="ਬੰਦ ਕਰੋ">×</button><article></article></dialog>
+<div id="toast" role="status"></div>
+<script src="../shabad-jod/words.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

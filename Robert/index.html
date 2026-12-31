@@ -9,34 +9,38 @@
   * { box-sizing: border-box; }
   body { margin: 0; overflow: hidden; background: #b8d4c5; color: #fff6df; font: 15px system-ui, sans-serif; }
   #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none;
-    background: linear-gradient(#91bdd0, #f4e5ca 34%, #faecd2); }
+    background: radial-gradient(ellipse at 22% 42%, #ffebbc80, transparent 47%),
+      linear-gradient(#79acc4, #bad4cf 29%, #f3dbc0 56%, #faecd2); }
   :root {
     --punjabi-font: "Gurmukhi Sangam MN", "Noto Sans Gurmukhi", "Nirmala UI", Raavi, sans-serif;
     --left-edge: max(12px, env(safe-area-inset-left));
     --right-edge: max(12px, env(safe-area-inset-right));
     --bottom-edge: max(14px, env(safe-area-inset-bottom));
   }
-  .letters { position: fixed; top: max(14px, env(safe-area-inset-top)); display: flex;
-    --letter-size: min(4.65vw, 41px); pointer-events: none; }
-  #player-letters { left: var(--left-edge); }
+  .letters { position: fixed; top: max(12px, env(safe-area-inset-top)); display: flex;
+    flex-wrap: wrap; pointer-events: none; --letter-size: clamp(18px, 5.5vw, 36px); }
+  #player-letters { left: var(--left-edge); right: calc(var(--right-edge) + 5 * var(--letter-size) + 8px); }
   #robot-letters { right: var(--right-edge); }
   /* These slots position the WebGL glyphs and retain their accessible text. */
-  .letters span { width: var(--letter-size); height: var(--letter-size); color: transparent;
+  .letters span { flex: none; width: var(--letter-size); height: var(--letter-size); color: transparent;
     font: 700 var(--letter-size)/1 var(--punjabi-font); }
-  .actions { position: fixed; bottom: var(--bottom-edge); left: var(--left-edge); display: grid; gap: 6px; }
-  .actions button { min-height: 44px; padding: 0 17px; color: #f8f5eb; background: #132331b8;
-    border: 1px solid #e6f2ff80; border-radius: 12px; font: 700 18px var(--punjabi-font);
-    touch-action: none; cursor: pointer; }
-  .actions button:active { background: #35576e; }
-  #stick { position: fixed; right: var(--right-edge); bottom: var(--bottom-edge);
-    width: clamp(88px, 24vmin, 124px); aspect-ratio: 1; border: 1px solid #e6f2ff80;
-    border-radius: 50%; background: #13233175; touch-action: none; user-select: none; cursor: grab; }
-  #stick::before { content: ""; position: absolute; inset: 25%; border: 1px solid #e6f2ff45;
-    border-radius: 50%; pointer-events: none; }
-  #stick-knob { position: absolute; inset: 33%; border-radius: 50%; background: #c7e7f3c9;
-    border: 1px solid #edfaffb0; box-shadow: 0 2px 10px #12243870;
-    transform: translate(var(--stick-x, 0px), var(--stick-y, 0px)); pointer-events: none; }
-  #stick[data-active] { cursor: grabbing; }
+  .pad { position:fixed; bottom:calc(var(--bottom-edge) + 5px); border:1.5px solid #fff4d8aa;
+    box-shadow:0 4px 14px #20271e38, inset 0 0 0 4px #152c3238;
+    color:#fff8e4; background:linear-gradient(#254347b8,#10242ccc);
+    touch-action:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent;
+    cursor:pointer; display:grid; place-items:center; padding:0; overflow:hidden; }
+  .pad svg { position:relative; pointer-events:none; filter:drop-shadow(0 2px 1px #09202655); }
+  #forward { left:calc(var(--left-edge) + 5px); border-radius:50px;
+    width:clamp(64px,14vmin,80px); height:clamp(144px,36vmin,208px); }
+  #forward::before { content:''; position:absolute; bottom:0; width:100%; height:var(--speed,0%);
+    background:linear-gradient(#f7d77799,#ea9a4755); border-top:2px solid #ffe6a0; }
+  #forward svg { width:70%; height:82%; }
+  #strike { right:calc(var(--right-edge) + 5px); border-radius:50%;
+    width:clamp(76px,17vmin,94px); aspect-ratio:1; }
+  #strike svg { width:70%; }
+  #strike:active { transform:scale(.94); background:#956238d9; }
+  #scene { user-select:none; -webkit-touch-callout:none; }
+  #scene[data-drag] { cursor:grabbing; }
   #outcome { position: fixed; inset: 0; background: #0d1d2c66; text-align: center; z-index: 2; }
   #outcome:not([hidden]) { display: grid; place-items: center; }
   #outcome section { background: #142436f7; border-radius: 18px; padding: 26px; }
@@ -47,17 +51,28 @@
 </style>
 </head>
 <body>
-<canvas id="scene" aria-label="Third-person view of Robert in a Punjabi village"></canvas>
+<canvas id="scene" aria-label="Punjabi village. Drag to look and turn. Double-tap the scene to jump."></canvas>
 <aside class="letters" id="player-letters" aria-label="Your collected Punjabi letters" aria-live="polite"></aside>
 <aside class="letters" id="robot-letters" aria-label="Punjabi letters collected by the robots" aria-live="polite"></aside>
 <div id="outcome" hidden role="dialog" aria-labelledby="result">
   <section><h2 id="result"></h2><p id="summary"></p><button id="again">Play again</button></section>
 </div>
-<div class="actions" lang="pa">
-  <button data-key="Space" aria-label="ਛਾਲ (Jump)">ਛਾਲ</button>
-  <button data-key="KeyX" aria-label="ਵਾਰ (Hit)">ਵਾਰ</button>
-</div>
-<div id="stick" role="group" aria-label="Movement joystick"><div id="stick-knob"></div></div>
+<button class="pad" id="forward" aria-label="Hold to move forward. Press higher to run faster." title="Hold to move · Higher is faster">
+  <svg viewBox="0 0 48 136" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M7 34 24 16 41 34M24 18V80" stroke-width="6"/>
+    <path d="M10 95H38M14 108H34M18 121H30" stroke-width="4" opacity=".73"/>
+  </svg>
+</button>
+<button class="pad" id="strike" aria-label="ਵਾਰ (Strike)" title="Strike (X)">
+  <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <g transform="rotate(43 32 32)">
+      <path d="M32 5v54" stroke-width="6"/>
+      <rect x="24" y="12" width="16" height="33" rx="6" fill="#eab267"/>
+      <path d="M29 18v18" stroke-width="2"/>
+    </g>
+    <path d="M9 32Q10 19 24 11M16 32Q18 25 24 21M36 46Q48 44 55 33" stroke-width="3"/>
+  </svg>
+</button>
 <p id="error" hidden>This prototype needs WebGL. Try opening this file in a browser with hardware acceleration enabled.</p>
 <script>
 'use strict';
@@ -136,10 +151,27 @@ const roads = [
   { name: 'South field track', width: 3.1, surface: 'dfc59f', points: [[0, -75], [-3, -82], [-21, -85], [-57, -77], [-99, -88], [-148, -77], [-199, -81]] },
   { name: 'West field track', width: 3.4, surface: 'dfc59f', points: [[-31, 24], [-50, 24], [-82, 28], [-120, 21], [-155, 25], [-199, 18]] },
   { name: 'East field track', width: 3.4, surface: 'dfc59f', points: [[27, 25], [47, 34], [72, 32], [91, 39], [109, 37], [145, 48], [199, 51]] },
+  { name: 'West market lane', width: 3.3, surface: 'd5b78d', points: [[-50,24],[-51,36],[-48,48],[-39,55],[-21,57],[-9,52]] },
+  { name: 'West cross lane', width: 2.5, surface: 'e0c49b', points: [[-51,36],[-40,35],[-27,35]] },
+  { name: 'Potters lane', width: 3, surface: 'd7b78c', points: [[-50,24],[-52,10],[-49,-4],[-36,-9],[-23,-7],[-14,-12]] },
+  { name: 'South row', width: 2.8, surface: 'ddbf98', points: [[0,0],[9,0],[21,-3],[34,-5],[48,0],[50,15],[47,34]] },
+  { name: 'Granary road', width: 3.2, surface: 'd6b68d', points: [[47,34],[47,48],[40,56],[22,58],[8,61],[-3,59],[-12,58]] },
+  { name: 'North cross lane', width: 2.7, surface: 'dfc198', points: [[21,35],[24,42],[22,58]] },
+  { name: 'West tank lane', width: 2.6, surface: 'd8b887', points: [[-142,23.3],[-145,16],[-144,7]] },
+  { name: 'East tank lane', width: 2.7, surface: 'd8b887', points: [[145,48],[143,56],[146,64]] },
   { name: 'North field loop', width: 3, surface: 'dfc59f', points: [[-82, 28], [-73, 55], [-57, 72], [-33, 79], [-18, 86], [10, 90], [31, 79], [66, 75], [84, 58], [91, 39]] }
 ];
 
-// Each plot has a four-metre headland. Leave the village and southern hamlet open.
+// Rectangular clearings leave the headlands and fields between settlements intact.
+const settlements = [
+  {x:0,z:22,rx:64,rz:50},
+  {x:-144,z:20,rx:20,rz:20},
+  {x:148,z:48,rx:20,rz:20},
+  {x:96,z:46,rx:6,rz:6}
+];
+function inSettlement(x,z){
+  return settlements.some(b=>Math.abs(x-b.x)<b.rx && Math.abs(z-b.z)<b.rz);
+}
 const fields = [];
 for (let row = 0; row < 9; row++) {
   for (let column = 0; column < 8; column++) {
@@ -150,6 +182,7 @@ for (let row = 0; row < 9; row++) {
   }
 }
 function fieldAt(x, z) {
+  if(inSettlement(x,z)) return;
   return fields.find(plot => x >= plot.x && x < plot.x + 44 && z >= plot.z && z < plot.z + 40);
 }
 
@@ -163,7 +196,6 @@ function cropPatch(x0, z0) {
     for (let z = z0 + .1875; z < z0 + cropTile; z += .375) {
       const plot = fieldAt(x, z);
       if (!plot || clearTrack.has(Math.floor(x) + ',' + Math.floor(z))) continue;
-      if (Math.abs(x - 96) < 5 && Math.abs(z - 46) < 5) continue;
       const variation = .5 + .5 * Math.sin(x * 379 + z * 49);
       const y = terrain(x, z) - .025;
       if (plot.wheat) {
@@ -255,6 +287,64 @@ const houses = [
   { name: 'Field house', x: 96, z: 46, w: 7.5, d: 6.5, facing: 0, form: 'porch', palette: 'ochre' }
 ];
 
+// Local plots around the six new lanes, then two separate farm hamlets.
+// [name, x, z, frontage, depth, quarter-turns, roof or courtyard, finish]
+const outerPlots = [
+  ['Mango yard',-57,15,10,7,3,'flat','lime'],
+  ['Pottery porch',-57,4,8,6,3,'porch','clay'],
+  ['Dairy gate',-56,-12,11,9,3,'court','ochre'],
+  ['Wheelwright',-42,-16,9,7,2,'porch','brick'],
+  ['West kiln',-32,-20,10,8,2,'tile','clay'],
+  ['Thread shop',-23,-17,7,6,2,'flat','lime'],
+  ['Courtyard annex',-38,-1,10,7,0,'flat','ochre'],
+  ['Loom room',-27,-1,8,6,0,'porch','brick'],
+
+  ['Market corner',-58,31,9,7,3,'porch','brick'],
+  ['West haveli',-57,44,12,10,3,'court','lime'],
+  ['Mill lane',-42,29.5,10,6,2,'flat','clay'],
+  ['Tailor porch',-42,42,9,7,0,'porch','lime'],
+  ['West mill',-47,61,10,8,0,'tile','ochre'],
+  ['Chilli yard',-34,64,11,9,0,'court','brick'],
+  ['Mustard house',-22,65,9,7,0,'porch','lime'],
+  ['Pavilion house',-22,48,7,7,2,'flat','clay'],
+
+  ['Gur house',2,-9,8,6,2,'porch','lime'],
+  ['Pond veranda',15,-10,9,6,2,'porch','clay'],
+  ['Lakeside rooms',26,-11,9,7,2,'flat','ochre'],
+  ['South workshop',35,-14,7,8,2,'tile','brick'],
+  ['Seed store',46,-10,10,7,2,'flat','lime'],
+  ['Sugar yard',57,-5,11,10,1,'court','clay'],
+  ['Teal terrace',57,8,9,7,1,'porch','lime'],
+  ['Eastern dairy',58,21,12,8,1,'flat','ochre'],
+  ['Painted gate',35,3,11,9,0,'court','brick'],
+  ['Oil press',24,4,7,6,0,'flat','lime'],
+
+  ['Harvest porch',56,39,8,8,1,'porch','clay'],
+  ['Granary cottage',55,49,8,7,1,'tile','brick'],
+  ['North mill',54,60,11,9,1,'court','ochre'],
+  ['Canal cottage',39,65,9,7,0,'flat','brick'],
+  ['Flour shop',28,65,9,7,0,'porch','lime'],
+  ['Orchard rooms',13,68,10,7,0,'flat','clay'],
+  ['School porch',-2,68,12,7,0,'porch','ochre'],
+  ['Cotton house',38,43,10,8,2,'flat','lime'],
+  ['Garden house',29.2,51.3,7,6,1,'flat','clay'],
+  ['Market garden',13,54,9,6,2,'tile','brick'],
+
+  ['West tank courtyard',-154,13,12,9,3,'court','lime'],
+  ['Cotton porch',-135,12,10,8,1,'porch','brick'],
+  ['West pump cottage',-153,32,10,7,0,'flat','clay'],
+  ['West store',-137,32,8,6,0,'tile','ochre'],
+  ['Old barn',-127,15,6,5,2,'flat','lime'],
+
+  ['East tank house',134,55,10,8,3,'porch','lime'],
+  ['East seed yard',154,58,12,10,1,'court','ochre'],
+  ['Bean cottage',157,36,9,7,2,'tile','brick'],
+  ['Grain porch',143,38,10,7,2,'porch','clay'],
+  ['East pump house',132,36,8,6,2,'flat','lime']
+];
+for(const [name,x,z,w,d,facing,form,palette] of outerPlots)
+  houses.push({name,x,z,w,d,facing,form,palette});
+
 // Stairs rise alongside a wall. The top landing meets the roof on its side.
 const stairs = [
   { x: 5.2, z: 10.9, facing: 0 },
@@ -262,7 +352,12 @@ const stairs = [
   { x: 23.3, z: 15, facing: 0 },
   { x: -15.9, z: 22.2, facing: 1 },
   { x: 5.2, z: 23.6, facing: 0 },
-  { x: -19.4, z: -65.8, facing: 1 }
+  { x: -19.4, z: -65.8, facing: 1 },
+  { x: -47.8, z: 26.6, facing: 0 },
+  { x: 32.2, z: 39.2, facing: 0 },
+  { x: 22.1, z: -15.3, facing: 1 },
+  { x: -158.8, z: 28.5, facing: 0 },
+  { x: 127.2, z: 33, facing: 0 }
 ];
 const trees = [
   [-8.7, 5.5, 1.25], [9, -4, .97], [-16, -8.4, 1.1], [13.5, 33, 1.04],
@@ -271,7 +366,9 @@ const trees = [
   [11, -84, 1.2], [-25, -64, 1.34], [-43, -42, 1.4], [82, 44, 1.4],
   [105, 43, 1.6], [74, 74, 1.22], [-75, 60, 1.15], [-82, 59, 1.25],
   [-47, 72, 1.25], [-14, 96, 1.48], [22, 89, 1.28], [-115, -81, 1.4],
-  [-142, 28, 1.25], [157, 44, 1.37], [-7, 152, 1.48]
+  [-142, 28, 1.25], [157, 44, 1.37], [-7, 152, 1.48],
+  [-60,55,1.46],[-34,49,1.2],[36,52,1.3],[55,28,1.25],[-45,-2,1.5],
+  [-150,5,1.38],[-129,29,1.25],[139,60,1.53],[162,52,1.2]
 ];
 const pond = { x: 17, z: -28, rx: 11, rz: 8 };
 
@@ -279,30 +376,31 @@ const tileSize = 4;
 const chunkSize = 32;
 const sceneryChunks = new Map();
 const collisionCells = new Map();
+const cellSize = 6;
 const groundSamples = new Map();
 const emptyCell = [];
-const sightDistance = 150;
+const sightDistance = 180;
 
 function chunkKey(x, z) {
   return Math.floor(x / chunkSize) + ',' + Math.floor(z / chunkSize);
 }
-function meshAt(x, z) {
-  const key = chunkKey(x, z);
+function meshAt(x, z, group='') {
+  const key = group + chunkKey(x, z);
   if (!sceneryChunks.has(key)) sceneryChunks.set(key, []);
   return sceneryChunks.get(key);
 }
 function nearbySolids(x, z) {
-  return collisionCells.get(chunkKey(x, z)) || emptyCell;
+  return collisionCells.get(Math.floor(x/cellSize)+','+Math.floor(z/cellSize)) || emptyCell;
 }
 function groundSample(x, z) {
   const key = x + ',' + z;
   if (groundSamples.has(key)) return groundSamples.get(key);
-  const central = Math.max(Math.abs(x), Math.abs(z - 12) * .85);
+  let edge = Infinity;
+  for(const b of settlements) edge=Math.min(edge,Math.max(Math.abs(x-b.x)-b.rx,Math.abs(z-b.z)-b.rz));
   const southern = Math.max(Math.abs(x + 6), Math.abs(z + 65));
-  const farm = Math.max(Math.abs(x - 96), Math.abs(z - 46));
   const hills = .75 * Math.sin(x * .09 + z * .045) + .68 * Math.cos(z * .085 - x * .04)
     + .28 * Math.sin(x * .24 + z * .18);
-  const rise = hills * smoothstep(44, 67, central) * smoothstep(18, 30, southern) * smoothstep(9, 17, farm);
+  const rise = hills * smoothstep(4, 18, edge) * smoothstep(18, 30, southern);
   const pondDistance = Math.hypot((x - pond.x) / pond.rx, (z - pond.z) / pond.rz);
   const y = rise - 1.58 * (1 - smoothstep(.45, 1.16, pondDistance));
   groundSamples.set(key, y);
@@ -319,7 +417,7 @@ function terrainColor(x, z) {
   const field = fieldAt(x, z);
   if (field) return field.wheat ? 'd6a944' : '79983e';
   if (Math.hypot((x - pond.x) / pond.rx, (z - pond.z) / pond.rz) < 1.11) return 'aaa078';
-  const inVillage = Math.abs(x) < 36 && z > -12 && z < 51;
+  const inVillage = inSettlement(x,z);
   return inVillage ? 'b5aa71' : 'afa973';
 }
 function buildGround() {
@@ -365,8 +463,12 @@ function grass(x, z, size) {
   const mesh = meshAt(x, z), y = terrain(x, z);
   for (let i = 0; i < 7; i++) {
     const dx = (random() - .5) * size, dz = (random() - .5) * size;
-    triangle(mesh, [x + dx - .028, y, z + dz], [x + dx + .034, y, z + dz + .031],
-      [x + dx * 1.7, y + size * (.4 + random()), z + dz * 1.6], color(i % 2 ? 'ac994e' : '83783e', .86 + .3 * random()));
+    const height = y + size * (.4 + random());
+    const tint = color(i % 2 ? 'b29c5a' : '7e7949', .86 + .3 * random());
+    tint[2] += 4;
+    const baseTint = [tint[0], tint[1], tint[2] - 4];
+    mesh.push(x + dx - .028, y, z + dz, ...baseTint, x + dx + .034, y, z + dz + .031,
+      ...baseTint, x + dx * 1.7, height, z + dz * 1.6, ...tint);
   }
 }
 
@@ -428,8 +530,8 @@ function collider(pose, x, y, z, w, h, d) {
     z0: Math.min(a[2], b[2]), z1: Math.max(a[2], b[2])
   };
   // Include the actor and camera clearance when indexing boxes on a cell edge.
-  for (let ix = Math.floor((solid.x0 - .4) / chunkSize); ix <= Math.floor((solid.x1 + .4) / chunkSize); ix++) {
-    for (let iz = Math.floor((solid.z0 - .4) / chunkSize); iz <= Math.floor((solid.z1 + .4) / chunkSize); iz++) {
+  for (let ix = Math.floor((solid.x0 - .6) / cellSize); ix <= Math.floor((solid.x1 + .6) / cellSize); ix++) {
+    for (let iz = Math.floor((solid.z0 - .6) / cellSize); iz <= Math.floor((solid.z1 + .6) / cellSize); iz++) {
       const key = ix + ',' + iz;
       if (!collisionCells.has(key)) collisionCells.set(key, []);
       collisionCells.get(key).push(solid);
@@ -496,7 +598,8 @@ function buildRoom(mesh, pose, w, d, form, palette) {
     box(mesh, 0, h + .18, front - .21, w + .55, .26, .15, walls, pose);
     box(mesh, 0, h + .18, -front + .21, w + .55, .26, .15, walls, pose);
   }
-  furnish(mesh, pose, w, d, trim);
+  const [x,,z]=pose([0,0,0]);
+  furnish(meshAt(x,z,'inside:'), pose, w, d, trim);
 }
 function buildHouse({ x, z, w, d, facing, form, palette }) {
   const mesh = meshAt(x, z), pose = site(x, z, facing), materials = palettes[palette];
@@ -858,7 +961,30 @@ function irrigationPump(x, z) {
   segment(mesh, pose, [.47, 1.18, 1.18], [.47, .94, 1.18], .108, .108, '939e94');
 }
 
+// Elevated tanks distinguish the two farmsteads from across the wheat.
+function waterTower(x,z,paint){
+  const mesh=meshAt(x,z), pose=site(x,z);
+  for(const a of [-1.28,1.28])for(const b of [-1.28,1.28])
+    solidBox(mesh,pose,a,0,b,.36,8.5,.36,'c8af87');
+  for (const y of [3.5,6.5,8.45]) box(mesh,0,y,0,3.1,.21,3.1,'c0a785',pose);
+  for(const [lo,hi,r,t,c] of [[8.6,9.65,1.75,3.17,paint],[9.65,12,3.17,3.17,paint],
+    [10.1,10.46,3.2,3.2,'ffe7b0'],[12,12.26,3.28,3.28,'d6c299'],[12.26,12.97,3.1,.65,paint]])
+    segment(mesh,pose,[0,lo,0],[0,hi,0],r,t,c,14);
+}
+
 function buildVillageAmenities() {
+  waterTower(-145,33,'528689');
+  waterTower(150,36,'c47741');
+  tractor(-134,25);
+  tractor(152,49.9);
+  for (const [x,z] of [[-57,17],[-41,28],[38,44],[56,20],[-155,33],[133,36]]) roofTank(x,z);
+  for (const [x,z] of [[-57,3],[56,39],[-135,12],[142,38]]) solarRack(x,z);
+  for (const [x,z] of [[-56,32],[36,42],[55,7],[-153,31],[134,55]]) roofLaundry(x,z,0);
+  for (const [x,z] of [[-38,39],[43,50],[-54,55],[159,43],[-152,19]]) grainSacks(x,z);
+  charpai(-39,51,0);
+  charpai(34,37,0);
+  charpai(-138,26,0);
+  charpai(148,53,0);
   for (const [x, z] of [[7.5, 15.6], [-4.4, 9.3], [-14.7, 41], [95, 47.5]]) roofTank(x, z);
   for (const [x, z] of [[37, 16], [20.2, 20.7], [-16, -60.5]]) solarRack(x, z);
   scooter(3.8, 6.35, 1, '427c91');
@@ -892,7 +1018,12 @@ function buildLandmarks() {
   const water = meshAt(pond.x, pond.z);
   for (let i = 0; i < 32; i++) {
     const edge = angle => [pond.x + Math.cos(angle) * pond.rx, -.57, pond.z + Math.sin(angle) * pond.rz];
-    triangle(water, [pond.x, -.57, pond.z], edge(i * Math.PI / 16), edge((i + 1) * Math.PI / 16), color('799b90'));
+    const shore = color('799d89');
+    const deep = color('426f75');
+    shore[2] += 2;
+    deep[2] += 2;
+    water.push(pond.x, -.57, pond.z, ...deep, ...edge(i * Math.PI / 16), ...shore,
+      ...edge((i + 1) * Math.PI / 16), ...shore);
   }
 
   const square = meshAt(1, 19);
@@ -936,19 +1067,21 @@ function buildVillage() {
   buildVillageAmenities();
   trees.forEach(([x, z, size], index) => tree(x, z, size, index));
   buildLandmarks();
+  buildResidents();
 }
 
 const radius = .29;
 const bodyHeight = 1.84;
 const walkSpeed = 4.15;
 const runSpeed = 7.2;
-const player = { x: 0, y: 0, z: 0, vy: 0, facing: 0, grounded: true, walkPhase: 0, walkBlend: 0, tuck: 0, landing: 0 };
+const player = { x: 0, y: 0, z: 0, vy: 0, facing: 0, grounded: true, walkPhase: 0, walkBlend: 0, tuck: 0, landing: 0, jumpAge: 1, floor: 0, idle: 0 };
 const cameraPitch = .235;
 const chaseDistance = 4.15;
-const view = { distance: chaseDistance };
+const view = { distance: chaseDistance, pitch: cameraPitch };
 const keys = new Set();
-const stick = document.querySelector('#stick');
-const joystick = { pointer: null, x: 0, y: 0, strength: 0 };
+const forwardButton=document.querySelector('#forward');
+const drive={id:null,speed:0}, look={id:null};
+let lastTap=null;
 let playerRunning = false;
 let jumpQueued = false;
 let lastForward = -Infinity;
@@ -975,31 +1108,595 @@ function beginAction(code, time) {
 
 function clearActions() {
   running = playerRunning = false;
-  releaseStick();
+  releaseControls();
   lastForward = -Infinity;
   strikeTime = strikeDuration;
   impact = null;
   jumpQueued = false;
 }
 
-const robotStarts = [[-.18, 5.3], [2, 10.5], [-5, 20], [10, 7.4], [-5, -4]];
+// All residents use the same adult proportions. Jobs only change their clothes,
+// props and gestures. A startle interrupts the current activity for half a second.
+const villagers = [];
+function buildResidents() {
+  function add(x, z, facing, job, tunic, wrap, options = {}) {
+    const index = villagers.length;
+    const person = {
+      x, z, facing, job, tunic, wrap, ...options,
+      homeX: x, homeZ: z, homeAngle: facing, phase: index * 2.4,
+      skin: ['b97449','995531','c88857','ab613b'][index % 4],
+      mobile: job === 'carry' || job === 'walk'
+    };
+    villagers.push(person);
+  }
+
+  // Two women share the charpai. A third works across from them.
+  add(5.99, 4.48, 3.42, 'stitch', 'b43755', 'f5a436', {woman:true, seat:.48});
+  add(6.79, 4.48, 3.54, 'stitch', '288583', 'b52954', {woman:true, bun:true, seat:.48});
+  add(4.85, 3.62, 1.18, 'stitch', '714486', '39a394', {woman:true, seat:.45, chair:true});
+  const sewing = meshAt(5.8, 3.8);
+  const basket = site(5.99, 3.25);
+  segment(sewing, basket, [0,0,0], [0,.23,0], .2,.28,'ae6e35',10);
+  segment(sewing, basket, [0,.20,0], [0,.24,0], .29,.29,'f3c677',10);
+  for (const [x,z,thread] of [[-.13,0,'e99928'],[.11,.08,'187d83'],[.07,-.11,'bc2349']]) {
+    segment(sewing, basket, [x,.24,z],[x,.39,z],.07,.07,thread);
+    segment(sewing, basket, [x,.39,z],[x,.41,z],.087,.087,'f2cf92');
+  }
+
+  // A tea break in the shade beside the well.
+  const table = site(3.32,19.26), tea = meshAt(3.32,19.26);
+  for (const [x,z,shirt,turban,elder] of [
+    [2.24,18.94,'f8e1b8','e7e2cc',true], [4.37,19.01,'ad7856','264874',false],
+    [3.25,20.34,'b3c5b7','b3502e',true]
+  ]) add(x,z,Math.atan2(3.32-x,19.26-z),'chat',shirt,turban,{elder,seat:.56,chair:true});
+  segment(tea,table,[0,.11,0],[0,.66,0],.14,.08,'774326');
+  segment(tea,table,[0,.66,0],[0,.72,0],.43,.43,'b07540',10);
+  collider(table,0,.11,0,.66,.61,.66);
+  for (const [x,z] of [[-.27,0],[.24,-.09],[.06,.26]]) {
+    segment(tea,table,[x,.72,z],[x,.85,z],.052,.069,'d9e5df');
+    segment(tea,table,[x,.85,z],[x,.855,z],.055,.055,'9e4b23');
+  }
+  segment(tea,table,[0,.72,0],[0,.96,0],.115,.085,'acb5b3');
+  segment(tea,table,[0,.88,0],[-.16,1,.03],.044,.026,'becdcb');
+  ellipsoid(tea,0,.97,0,.10,.048,.10,'d7d8c6',table);
+
+  for (const [x,z,angle] of [[-38.7,51,3.14],[34,37,0],[-138,26,0],[148,53,3.14]]) {
+    const woman=x>0;
+    add(x,z,angle,woman?'stitch':'read',woman?'ac4167':'ecd1a2',woman?'e6a44f':'3c8388',
+      {woman,elder:!woman,seat:.48,bun:x===34});
+  }
+  for (const v of villagers) {
+    if (!v.chair) continue;
+    const mesh = meshAt(v.x,v.z), s = Math.sin(v.facing), c = Math.cos(v.facing);
+    const pose = ([x,y,z]) => [v.x+x*c+z*s, y+v.seat-.45, v.z+z*c-x*s];
+    for (const x of [-.23,.23]) {
+      box(mesh,x,0,.22,.06,.44,.06,'76452e',pose);
+      box(mesh,x,0,-.22,.06,.95,.06,'76452e',pose);
+    }
+    box(mesh,0,.39,0,.56,.06,.56,'ac7140',pose);
+    for (const y of [.65,.84]) box(mesh,0,y,-.23,.48,.1,.045,'af7444',pose);
+    collider(site(v.x,v.z),0,0,0,.56,v.seat,.56);
+  }
+
+  // Local coordinates match the sofa cushion placement in furnish().
+  for (const [name,job,tunic,wrap,woman] of [
+    ['Blue shutters','read','e5c998','32686a',false],
+    ['Square house','stitch','ca6041','eeb946',true],
+    ['Weaver’s house','stitch','4879a4','c64966',true],
+    ['Clay house','read','b3794c','ece1c2',false],
+    ['West bend house','read','358c86','ef9854',true],
+    ['South porch house','stitch','953b60','63ac9e',true],
+    ['Tailor porch','stitch','498e8b','d66142',true],
+    ['Flour shop','read','e8c790','458583',false],
+    ['Pond veranda','stitch','a74654','f0b049',true],
+    ['Cotton porch','read','f8d59b','c15337',false],
+    ['East tank house','stitch','405e87','e9bc4e',true],
+    ['Field house','read','a5b9bb','a15b33',false]
+  ]) {
+    const h = houses.find(house => house.name === name);
+    const [x,,z] = site(h.x,h.z,h.facing)([h.w/2-.93,0,-h.d/2+1.55]);
+    add(x,z,(h.facing-1)*Math.PI/2,job,tunic,wrap,{woman,bun:name==='West bend house',elder:!woman,seat:.54,room:h});
+  }
+  add(-2.05,6.3,2.89,'carry','f5d59a','a9382f');
+  add(1.24,12.4,3.65,'walk','41828c','e3a346',{woman:true});
+  add(-10,-3,-1.1,'walk','ece1c2','526877',{elder:true});
+  add(17,9,1.2,'carry','84a48b','315a81');
+  add(-25,5,-.5,'carry','c59556','8a3230');
+  add(26,35,2.94,'walk','a64565','e7894a',{woman:true,bun:true});
+  add(-6,-55,-2.5,'carry','a4b9b1','b74c29');
+  add(-29,25,.1,'walk','db9c44','744d82',{woman:true});
+  add(1,43,-.9,'carry','e0b57b','298988');
+  const walkers=[[-50,18],[-39,35],[-27,56],[-52,-4],[17,-3],[49,11],[49,42],
+    [21,54],[5,60],[-145,17],[-149,24],[143,54],[147,46],[-91,26],[110,37],[33,28]];
+  walkers.forEach(([x,z],i)=>{
+    const woman=i%3===1, carry=i%3===0;
+    add(x,z,2.4*i,carry?'carry':'walk',['d4aa6b','547e88','ede3c2','b76d55','a6456c'][i%5],
+      ['913e34','f4af3f','33677b','526877'][i%4],{woman,bun:woman && i%2===0,elder:!carry && i%6===2});
+  });
+  for (const person of villagers) {
+    person.parts = residentModel(person);
+    const {torso, head, thigh, shin, sleeve, forearm, work} = person.parts;
+    person.size = torso.length + head.length + (work?.length || 0) +
+      2 * (thigh.length + shin.length + sleeve.length + forearm.length);
+  }
+}
+
+function resetResidents() {
+  for (const v of villagers) {
+    v.x = v.homeX;
+    v.z = v.homeZ;
+    v.heading = v.facing = v.homeAngle;
+    v.checkPath = 0;
+    v.timer = 3;
+    v.stride = v.blend = v.startle = 0;
+    v.speed = v.mobile ? .76 : 0;
+  }
+}
+
+function updateResidents(dt) {
+  for (const v of villagers) {
+    if (v.startle > 0) {
+      v.startle = Math.max(0, v.startle - dt);
+      continue;
+    }
+    if (!v.mobile || (player.x-v.x)**2 + (player.z-v.z)**2 > 50*50) continue;
+    v.timer -= dt;
+    if (v.timer <= 0) {
+      const home = (v.homeX-v.x)**2 + (v.homeZ-v.z)**2 > 10*10;
+      v.timer = 1.6 + Math.random()*3.4;
+      v.speed = Math.random() < .21 ? 0 : .58 + Math.random()*.39;
+      if (v.speed) v.heading = home ? Math.atan2(v.homeX-v.x,v.homeZ-v.z) :
+        v.facing + (Math.random()-.5)*3.8;
+    }
+    const angle = v.heading - v.facing;
+    v.facing += clamp(Math.atan2(Math.sin(angle), Math.cos(angle)), -3.8*dt, 3.8*dt);
+    const dx = Math.sin(v.facing), dz = Math.cos(v.facing);
+    v.checkPath -= dt;
+    if (v.speed && v.checkPath <= 0) {
+      v.checkPath = .08;
+      const x = v.x + dx * .28, z = v.z + dz * .28;
+      if (!canShuffle(v,x,z) || (player.x-x)**2 + (player.z-z)**2 < .72**2 ||
+          villagers.some(other => other !== v && (other.x-x)**2 + (other.z-z)**2 < .85**2)) {
+        v.speed = 0;
+        v.timer = .42;
+        v.heading = v.facing + 1.8 + Math.random();
+      }
+    }
+    const moving = v.speed > 0 && Math.cos(v.heading-v.facing) > .75;
+    if (moving) {
+      const distance = v.speed * dt;
+      v.x += dx * distance;
+      v.z += dz * distance;
+      v.stride += distance * 5.6;
+    }
+    v.blend += clamp(Number(moving)-v.blend,-6*dt,6*dt);
+  }
+}
+
+function startleResident(x,y,z) {
+  for (const v of villagers) {
+    if ((v.x-x)**2 + (v.z-z)**2 > .48**2) continue;
+    const height = y - terrain(v.x,v.z);
+    if (height < .15 || height > (v.seat ? 1.57 : 1.86)) continue;
+    v.startle = .57;
+    return true;
+  }
+}
+
+// Cache local meshes at village creation. Only joint transforms change per frame.
+// Sew adjacent rows of a model together. The lighting is baked once, like the scenery.
+function joinRows(mesh, row, next, hex, light) {
+  for (let i=1; i<row.length; i++)
+    quad(mesh,row[i-1],row[i],next[i],next[i-1],color(hex,light(i-1)));
+}
+
+function dastar(mesh, wrap, close, distant) {
+  // Each half fans from the forehead to the nape. The meeting line travels
+  // sideways up the crown so the final pass crosses the earlier pleats.
+  const n = distant ? 6 : close ? 16 : 10, folds = distant ? 2 : close ? 6 : 4;
+  function point(side, i, t, relief=0) {
+    const a = Math.PI*i/n, x = Math.sin(a), z = Math.cos(a);
+    const front = Math.max(0,z), back = Math.max(0,-z);
+    const base = -.083 + front*(.216-.137*x) - .031*back;
+    const top = .189 + .083*z + .014*side*x;
+    const fullness = Math.sin(Math.PI*t);
+    const rx = .16 + .018*t + .043*fullness + relief;
+    const rz = .155 + .021*t + .045*fullness + relief;
+    return [rx*side*x + .062*t*front**3 - .014*t*back**3,
+      base + (top-base)*t + .012*side*x*fullness + .006*Math.sin(4*a+5*t)*fullness,
+      rz*z - .012 - .024*t*t*front**3];
+  }
+  for (const side of [-1,1]) {
+    const row = (t,r) => Array.from({length:n+1},(_,i)=>point(side,i,t,r));
+    let low = row(0,0);
+    const light = i => .93 - .14*side*Math.sin(Math.PI*(i+.5)/n);
+    joinRows(mesh,low,low.map(([x,y,z])=>[.66*x,y+.029,.68*z]),wrap,()=>.59);
+    for(let j=0;j<folds;j++){
+      const lip = row((j+.83)/folds,.005), next = row((j+1)/folds,0);
+      joinRows(mesh,low,lip,wrap,i=>light(i)*(.88+.2*j/folds));
+      joinRows(mesh,lip,next,wrap,i=>light(i)*.74);
+      low=next;
+    }
+    for(const r of distant?[0]:[.81,.52,.25,0]){
+      const next = row(1,0).map(([x,y,z])=>[x*r+.014*(1-r),
+        .306+(y-.306)*r**2.65+.006*Math.sin(12*r)*r,z*r-.027*(1-r)]);
+      joinRows(mesh,low,next,wrap,i=>light(i)*(1.1-.14*r+.046*Math.cos(12*r)));
+      low=next;
+    }
+  }
+  if(distant) return;
+  // Raised selvedge on the crossing fold and a narrow tucked strip at the back.
+  for (const front of [true,false]) {
+    let last;
+    for(let j=0;j<=folds;j++){
+      const t=j/folds, [x,y,z]=point(1,front?0:n,t,.009);
+      const mid=x+(front?0:.039*(1-t)), w=(front?.009:.023)*(.72+.28*Math.sin(t*Math.PI));
+      const row = [-1,0,1].map(k=>[mid+w*k,y-.006*k,z+(front?1:-1)*(k?0:.003)]);
+      if(last) joinRows(mesh,last,row,wrap,i=>front?(i?.87:.97):(i?.79:1.09));
+      last=row;
+    }
+  }
+}
+
+function portrait(mesh, {skin,wrap,woman,bun,elder}, close=false, distant=false) {
+  const hair=elder?'e5dfd2':'302321', dark=elder?'a19b94':'211917';
+  const local=p=>p;
+  const round=(...args)=>ellipsoid(mesh,...args,local,distant?6:8,distant?3:4);
+  const line=(a,b,r,s,c)=>segment(mesh,local,a,b,r,s,c,distant?3:5);
+  function profile(rows,hex,n=distant?7:12) {
+    let prev;
+    for (const [y,w,d,z] of rows) {
+      const row=Array.from({length:n+1},(_,i)=>{
+        const a=i*2*Math.PI/n;
+        return [w*Math.sin(a),y,z+d*Math.cos(a)];
+      });
+      if(prev) joinRows(mesh,prev,row,hex,i=>.92-.14*Math.sin((i+.5)*2*Math.PI/n));
+      prev=row;
+    }
+  }
+  profile([[.174,0,0,0],[.104,.133,.139,0],[.028,.15,.16,0],
+    [-.038,.146,.156,.004],[-.115,.117,.126,.02],[-.165,.069,.079,.045],
+    [-.177,0,0,.061]],skin);
+  // Fine features are only visible at conversational distances.
+  if(!distant) line([0,.022,.149],[0,-.046,.169],.012,.026,skin);
+  for(const s of [-1,1]) {
+    const p=(x,y,z)=>[x*s,y,z];
+    if(distant){
+      quad(mesh,p(.035,.009,.161),p(.078,.011,.146),p(.078,-.006,.146),p(.035,-.009,.161),color('382621'));
+      continue;
+    }
+    quad(mesh,p(.026,0,.161),p(.054,.012,.155),p(.089,.003,.134),
+      p(.055,-.01,.155),color('e7c4a4'));
+    quad(mesh,p(.045,.011,.159),p(.067,.01,.151),p(.065,-.006,.151),
+      p(.047,-.008,.16),color('321f18'));
+    triangle(mesh,p(.049,.005,.16),p(.054,.005,.159),p(.051,.001,.16),color('f8d6b4'));
+    quad(mesh,p(.025,.031,.162),p(.068,.036,.148),p(.068,.047,.148),p(.024,.041,.162),color(dark));
+    triangle(mesh,p(.068,.036,.148),p(.068,.047,.148),p(.099,.029,.122),color(dark));
+    quad(mesh,p(.026,0,.162),p(.055,.009,.157),p(.091,.004,.135),p(.055,.015,.157),color('392521'));
+    if(woman) quad(mesh,p(0,-.093,.157),p(.044,-.081,.146),p(.012,-.076,.157),
+      p(0,-.078,.158),color('9d4842'));
+    else triangle(mesh,p(0,-.098,.177),p(.036,-.087,.173),p(0,-.083,.178),color('a45340'));
+  }
+  if (woman) {
+    round(0,.037,-.055,.163,.174,.145,hair);
+    if(!distant) for (const s of [-1,1]) {
+      ellipsoid(mesh,.068*s,.118,.036,.092,.078,.113,hair,
+        ([x,y,z])=>[x,y-.36*(s*x-.068),z],8,4);
+      line([.145*s,.056,.035],[.143*s,-.032,.005],.024,.014,dark);
+      line([.143*s,-.041,.066],[.151*s,-.089,.073],.008,.017,'ffce69');
+    }
+    if(bun){
+      line([0,.083,-.145],[0,.104,-.203],.089,.075,wrap);
+      round(0,.118,-.209,.114,.104,.092,dark);
+      if(!distant) round(0,.133,-.231,.09,.084,.082,hair);
+    } else {
+      // Open dupatta: arch over the hairline, loose sides, gathered at the shoulders.
+      let last;
+      for(const [z,w,h,edge] of [[.107,.177,.217,true],[.09,.183,.221,true],
+          [.01,.19,.233,false],[-.13,.169,.205,false],[-.205,.112,.128,false],[-.227,0,.04,false]]){
+        const row=[];
+        for(let i=-6;i<=6;i++){
+          const a=Math.min(4,Math.abs(i))*Math.PI/8, drop=Math.max(0,Math.abs(i)-4)/2;
+          row.push([Math.sign(i)*w*(Math.sin(a)+.28*drop*drop),
+            h*Math.cos(a)-drop*.289,z-.055*drop+.043*drop*drop]);
+        }
+        if(last)joinRows(mesh,last,row,edge?'ffda82':wrap,i=>1.07-.028*i-.12*(z<-.13));
+        last=row;
+      }
+    }
+  } else {
+    // Shape the beard around the cheeks and jaw, tapering into separate locks.
+    const end = elder?-.313:close?-.266:-.234;
+    profile([[-.087,.137,.106,.043],[-.132,.157,.125,.058],
+      [-.188,.121,.098,.092],[end,.043,.032,.136],[end-.009,0,0,.138]],hair);
+    for(const s of [-1,1]){
+      const p=(x,y,z)=>[s*x,y,z];
+      if (distant) {
+        line(p(.006,-.069,.172),p(.097,-.086,.131),.02,.01,dark);
+        continue;
+      }
+      line(p(.137,-.017,.053),p(.127,-.14,.077),.02,.045,hair);
+      line(p(.146,-.095,.039),p(.126,-.205,.103),.032,.019,hair);
+      line(p(.112,-.124,.097),p(.064,end+.011,.14),.041,.009,hair);
+      line(p(.058,-.161,.15),p(.027,end-.013,.15),.034,.01,hair);
+      line(p(.004,-.065,.175),p(.069,-.088,.159),.019,.014,dark);
+      line(p(.069,-.088,.159),p(.113,-.069,.123),.014,.003,dark);
+    }
+    dastar(mesh,wrap,close,distant);
+  }
+}
+
+function kameez(mesh, v) {
+  const {tunic,wrap,seat}=v;
+  const gold='f9cc76';
+  let last;
+  for (const [y,w,d,trim] of [[.532,.109,.106],[.461,.24,.145],[.335,.22,.175],
+    [.19,.183,.14],[.033,.233,.177],[-.093,.249,.186],
+    ...(seat ? [] : [[-.407,.277,.258],[-.43,.28,.26,true],[-.464,.282,.277]])]) {
+    const row=Array.from({length:17},(_,i)=>{
+      const a=i*Math.PI/8, f=y<0 && i%2 ? .95 : 1;
+      return [w*Math.sin(a)*f,y,d*Math.cos(a)*f];
+    });
+    if(last) joinRows(mesh,last,row,trim?gold:tunic,i=>.95-.17*Math.sin((i+.5)*Math.PI/8));
+    last=row;
+  }
+  if (seat) {
+    last=null;
+    for (const [z,y,hem] of [[.073,.146],[.232,.128],[.398,.114],[.481,.049],
+      [.497,-.099],[.498,-.124,true],[.502,-.149]]){
+      const row=Array.from({length:11},(_,i)=>{
+        const x=(i-5)/5, edge=Math.abs(x);
+        return [x*.263,y-.023*edge-.178*edge**10-.012*(i%2),z-.012*(i%2)-.074*edge**6];
+      });
+      if(last)joinRows(mesh,last,row,hem?gold:tunic,i=>1.05-.17*(i%2)-.12*(y<0));
+      last=row;
+    }
+  }
+  // Border and soft folds of the dupatta across the neckline and down the back.
+  const neckline=[];
+  last=null;
+  for (const [dy,dz,trim] of [[0,0],[-.045,.021],[-.099,.015],[-.111,.01,true]]) {
+    const row=Array.from({length:9},(_,i)=>{
+      const t=(i-4)/4;
+      return [t*.229,.411+.1*t*t+dy,.195-.123*t*t+dz];
+    });
+    if(last)joinRows(mesh,last,row,trim?gold:wrap,i=>1.07-.042*i);
+    neckline.push(row);
+    last=row;
+  }
+  const back=[];
+  last=null;
+  for (const [y,z,w,trim] of [[.541,-.131,.15],[.474,-.169,.241],[.393,-.191,.242],
+      [.175,-.188,.194],[-.063,-.219,.169],[-.083,-.22,.17,true]]){
+    const row=Array.from({length:9},(_,i)=>{
+      const t=(i-4)/4;
+      return [t*w,y-.011*t*t,z+.083*t*t-.019*(i%2)];
+    });
+    back.push(row);
+    if(back.length===3) for (const i of [0,8]) {
+      const dx=i===0?-1:1;
+      const front=neckline.map(r=>r[i]);
+      const shoulder=[[dx*.119,.548,.029],[dx*.177,.525,.017],
+        [dx*.247,.485,.012],[dx*.259,.467,.012]];
+      joinRows(mesh,front,shoulder,wrap,()=>1.03);
+      const mid=back[0][i].map((x,j)=>(x+back[1][i][j])*.5);
+      joinRows(mesh,shoulder,[back[0][i],mid,back[1][i],back[2][i]],wrap,()=>.94);
+    }
+    if(last)joinRows(mesh,last,row,trim?gold:wrap,i=>.94-.12*(i%2));
+    last=row;
+  }
+}
+
+function residentModel(v) {
+  const {skin, tunic, wrap, woman} = v;
+  const parts = {};
+  const local = p => p;
+  const trousers = woman ? wrap : 'eedbb6';
+  function part(name, build) {
+    const mesh = [];
+    build(mesh);
+    parts[name] = new Float32Array(mesh);
+  }
+  part('torso', mesh => {
+    segment(mesh,local,[0,.474,0],[0,.62,0],.087,.088,skin);
+    if (woman) {
+      kameez(mesh,v);
+    } else {
+      segment(mesh,local,[0,-.09,0],[0,.46,0],.235,.203,tunic,8);
+      ellipsoid(mesh,0,.45,0,.275,.113,.172,tunic,local,8,3);
+      segment(mesh,local,[0,-.067,0],[0,-.045,0],.237,.235,'d2aa78',8);
+      box(mesh,0,.235,.205,.048,.283,.019,'ba8654');
+      for (const y of [.29,.39]) box(mesh,0,y,.22,.028,.029,.015,'fff2bc');
+    }
+    if (v.job === 'carry') {
+      const grain = [.31,.61,-.10];
+      ellipsoid(mesh,...grain,.21,.246,.405,'ddb77d',local,8,5);
+      segment(mesh,local,[.31,.61,.02],[.31,.61,.065],.221,.209,'9c5f3e',9);
+      segment(mesh,local,[.31,.58,.241],[.31,.555,.36],.088,.135,'e6bf87');
+      segment(mesh,local,[.31,.58,.223],[.31,.575,.264],.105,.094,'805033');
+    }
+  });
+  part('head', mesh => portrait(mesh,v));
+  part('farHead', mesh => portrait(mesh,v,false,true));
+  part('thigh',mesh => segment(mesh,local,[0,0,0],[0,-.38,0],.111,.092,trousers,6));
+  part('shin',mesh => {
+    segment(mesh,local,[0,0,0],[0,-.362,0],.096,.075,trousers,6);
+    ellipsoid(mesh,0,-.388,.048,.09,.064,.16,'58352a',local,6,3);
+  });
+  part('sleeve',mesh => segment(mesh,local,[0,.035,0],[0,-.285,0],.098,.075,tunic,6));
+  part('forearm',mesh => {
+    segment(mesh,local,[0,0,0],[0,-.245,0],.071,.05,skin,6);
+    segment(mesh,local,[0,-.178,0],[0,-.205,0],.062,.061,woman?'f6bc49':'b6c9c4',6);
+    ellipsoid(mesh,0,-.27,0,.06,.085,.061,skin,local,6,3);
+  });
+  if (v.job === 'read') part('work',mesh => {
+    for (const side of [-1,1]) {
+      const page = ([x,y,z]) => [x,y+Math.abs(x)*.25-z*.56,z];
+      box(mesh,side*.111,0,0,.222,.025,.28,'633122',page);
+      box(mesh,side*.108,.024,0,.209,.027,.26,'fff3c9',page);
+      for (let i=-2;i<=2;i++) box(mesh,side*.108,.052,i*.038,.136,.005,.009,'776d57',page);
+    }
+  });
+  if (v.job === 'stitch') part('work',mesh => {
+    // Folded phulkari cloth with gold edging, a hoop and diamond stitches.
+    const cloth = ([x,y,z]) => [x, y - Math.max(0,z-.125)*1.64, z];
+    for (const [from,to] of [[-.159,.125],[.125,.286]]) {
+      box(mesh,0,-.025,(from+to)/2,.526,.027,to-from,'ab2838',cloth);
+      for(const side of [-1,1]) box(mesh,.236*side,.004,(from+to)/2,.026,.008,to-from,'ffb848',cloth);
+    }
+    for (let i=-1;i<=1;i++) {
+      const x = i*.147;
+      for(const z of [.04,.201]) quad(mesh,cloth([x-.06,.013,z]),cloth([x,.013,z-.055]),
+        cloth([x+.06,.013,z]),cloth([x,.013,z+.055]),color(i?'ffd763':'45bda9'));
+    }
+    for(let i=0;i<12;i++) {
+      const rim = (j,r) => [r*Math.cos(j*Math.PI/6),.02,r*Math.sin(j*Math.PI/6)];
+      quad(mesh,rim(i,.13),rim(i+1,.13),rim(i+1,.144),rim(i,.144),color('efb967'));
+    }
+  });
+  return parts;
+}
+
+// Append directly to the reusable actor upload buffer, in the same draw as Robert.
+let actorBuffer = new Float32Array(262144);
+function drawResident(mesh, offset, v, time, base, distant=false) {
+  const sin = Math.sin(v.facing), cos = Math.cos(v.facing);
+  const seconds = time + v.phase;
+  const elapsed = .57 - v.startle;
+  const raise = smoothstep(0,.14,elapsed) * (1-smoothstep(.28,.57,elapsed));
+  const flight = Math.min(1,elapsed/.4);
+  const jump = 1.18 * flight * (1-flight);
+  const ground = base + jump;
+  const sway = Math.sin(v.stride) * v.blend * (1-raise);
+  const hip = (v.seat ? v.seat+.095 : .834) - .039*sway*sway;
+  const chest = hip + .009*Math.sin(seconds*2.25);
+  const talk = v.job === 'chat' ? Math.max(0,Math.sin(seconds*1.65)) : 0;
+  const pull = v.job === 'stitch' ? (.5+.5*Math.sin(seconds*3.3))**2 : 0;
+
+  // Pitch about the joint, then rotate the whole person about the vertical.
+  function draw(part,x,y,z,pitch=0,yaw=0,length=1) {
+    const c = Math.cos(pitch), s = Math.sin(pitch);
+    const u = Math.cos(v.facing+yaw), w = Math.sin(v.facing+yaw);
+    const ox = v.x+x*cos+z*sin, oz = v.z+z*cos-x*sin;
+    for (let i=0;i<part.length;i+=6) {
+      const depth = s*part[i+1]*length + c*part[i+2];
+      mesh[offset++] = ox + u*part[i] + w*depth;
+      mesh[offset++] = ground + y + c*part[i+1]*length - s*part[i+2];
+      mesh[offset++] = oz - w*part[i] + u*depth;
+      mesh[offset++] = part[i+3];
+      mesh[offset++] = part[i+4];
+      mesh[offset++] = part[i+5];
+    }
+  }
+  const parts = v.parts;
+  draw(parts.torso,0,chest,0,v.job==='carry'?.075:0);
+  const nod = parts.work ? .26+pull*.06 : .025+.11*talk;
+  draw(distant ? parts.farHead : parts.head,0,chest+.681,.023,nod-.19*raise,
+    (.08+talk*.31)*Math.sin(seconds*1.53));
+  if (parts.work) draw(parts.work,0,hip+.163,.35);
+  for (const side of [-1,1]) {
+    const thigh = v.seat ? -1.52 : sway*.36*side - .24*raise;
+    const shin = v.seat ? .08 : thigh + .38*Math.max(0,-Math.cos(v.stride)*side)*v.blend + .54*raise;
+    draw(parts.thigh,.112*side,hip,0,thigh);
+    const knee = hip - .38*Math.cos(thigh);
+    const shinLength = v.seat ? (knee - (v.job === 'chat' ? .11 : 0)) / .447 : 1;
+    draw(parts.shin,.112*side,knee,-.38*Math.sin(thigh),shin,0,shinLength);
+    let arm = -.055 - side*sway*.31, forearm = arm-.23, yaw = 0;
+    if (v.seat) {
+      const gesture = side>0 ? talk : .28*talk;
+      arm = -.36 - gesture*.5;
+      forearm = -1.38 - gesture*1.07 - (side>0 ? pull*.94 : 0);
+      yaw = -.25*side;
+    } else if (v.job==='carry' && side>0) {
+      arm = -1.04;
+      forearm = -2.91;
+      yaw = .16;
+    }
+    arm += (-2.39-arm)*raise;
+    forearm += (-3.05-forearm)*raise;
+    yaw += (side*.85-yaw)*raise;
+    const reach = -.275*Math.sin(arm);
+    draw(parts.sleeve,side*.242,chest+.44,0,arm,yaw);
+    draw(parts.forearm,side*.242+Math.sin(yaw)*reach,chest+.44-.275*Math.cos(arm),
+      Math.cos(yaw)*reach,forearm,yaw);
+  }
+  return offset;
+}
+
+function drawResidents(actors, eye, lens, smoke) {
+  let offset = actors.length;
+  actorBuffer.set(actors);
+  const sin = Math.sin(player.facing), cos = Math.cos(player.facing);
+  for (const v of villagers) {
+    const x = v.x-eye[0], z = v.z-eye[2], depth = x*sin + z*cos;
+    if (depth < -1 || depth > 34 || Math.abs(x*cos-z*sin)*lens[0] > depth+2) continue;
+    if (v.room && (depth > 12 || hasCover(eye[0],eye[1],eye[2],v.x,1.25,v.z))) continue;
+    if (offset + v.size > actorBuffer.length) {
+      const larger = new Float32Array(actorBuffer.length * 2);
+      larger.set(actorBuffer);
+      actorBuffer = larger;
+    }
+    let base = terrain(v.x,v.z);
+    if (v.mobile) {
+      if (clearTrack.has(Math.floor(v.x)+','+Math.floor(v.z))) base += .062;
+      const height = base + .034;
+      const edge = a => [v.x+.42*Math.cos(a),height,v.z+.31*Math.sin(a),.09,0,0];
+      for (let i=0; i<8; i++) {
+        smoke.push(v.x,height,v.z,.085,.38,0,...edge(i*Math.PI/4),...edge((i+1)*Math.PI/4));
+      }
+    }
+    offset = drawResident(actorBuffer,offset,v,player.idle,base,x*x+z*z>100);
+  }
+  return actorBuffer.subarray(0,offset);
+}
+
+const robotCount = 25;
+const patrolPoints = roads.flatMap(r=>r.points).filter(([x,z])=>inCore(x,z));
+function inCore(x,z) {
+  return Math.abs(x)<64 && z>-28 && z<72;
+}
+function choosePatrol(robot) {
+  // Patrol destinations are road junctions. The search never queries a letter.
+  const [x,z]=patrolPoints[Math.floor(Math.random()*patrolPoints.length)];
+  robot.goalX=x;
+  robot.goalZ=z;
+  robot.searchTime=12+random()*19;
+}
+function resetRobots() {
+  robots.length=0;
+  for(let i=0;i<robotCount;i++){
+    // Scatter nine through the lanes and four per compass sector in the fields.
+    const field=i>=9, sector=(i-9)%4;
+    let x,z;
+    do {
+      if(field){
+        const a=(sector+Math.random())*Math.PI/2, r=79+Math.random()*89;
+        x=Math.sin(a)*r; z=13+Math.cos(a)*r;
+      } else {
+        x=Math.random()*122-61; z=Math.random()*93-25;
+      }
+    } while((field && !fieldAt(x,z)) || x*x+z*z<7**2 || !canShuffle(null,x,z) ||
+      houses.some(h=>Math.abs(x-h.x)<(h.facing%2?h.d:h.w)/2+.65 && Math.abs(z-h.z)<(h.facing%2?h.w:h.d)/2+.65) ||
+      villagers.some(v=>(v.homeX-x)**2+(v.homeZ-z)**2<1.4**2) ||
+      letters.some(f=>(f.x-x)**2+(f.z-z)**2<4**2));
+    const robot={x,z,facing:Math.atan2(-x,18-z),heading:0,timer:0,steer:0,
+      speed:0,fleeing:false,phase:i,hits:0,stun:0,fall:0};
+    choosePatrol(robot);
+    robots.push(robot);
+  }
+}
+
 const robots = [];
 const hitsToDisable = 3;
 
-function resetRobots() {
-  robots.length = 0;
-  robotStarts.forEach(([x, z], index) => {
-    robots.push({ x, z, homeX: x, homeZ: z, facing: Math.atan2(-x, -z),
-      heading: index * 2.4, timer: 0, steer: 0, speed: 0, fleeing: false, phase: index, hits: 0, stun: 0, fall: 0 });
-  });
-}
-
 function canShuffle(robot, x, z) {
+  if (Math.abs(x-pond.x)<13 && Math.abs(z-pond.z)<10 && ((x-pond.x)/12)**2+((z-pond.z)/9)**2<1) return false;
   if (x < bounds.minX + 1 || x > bounds.maxX - 1 || z < bounds.minZ + 1 || z > bounds.maxZ - 1) return false;
-  const y = terrain(x, z);
-  if (nearbySolids(x, z).some(box => box.y1 > y + .08 && box.y0 < y + 1.8 &&
+  const cell=nearbySolids(x,z);
+  const y=cell.length ? terrain(x,z) : 0;
+  if (cell.some(box => box.y1 > y + .08 && box.y0 < y + 1.8 &&
     x > box.x0 - .45 && x < box.x1 + .45 && z > box.z0 - .45 && z < box.z1 + .45)) return false;
-  return !robots.some(other => other !== robot && Math.hypot(other.x - x, other.z - z) < 1.12);
+  return !robots.some(other => other !== robot && (other.x-x)**2+(other.z-z)**2 < 1.12**2);
 }
 
 const fleeRange = 6.1; // Approximately twenty feet.
@@ -1037,12 +1734,12 @@ function updateRobots(dt) {
     }
     if (robot.stun > 0) continue;
     const dx = robot.x - player.x, dz = robot.z - player.z;
-    const distance = Math.hypot(dx, dz, terrain(robot.x, robot.z) - player.y);
-    const fleeing = distance < (robot.fleeing ? fleeRange + 1.6 : fleeRange);
+    const range = robot.fleeing ? fleeRange+1.6 : fleeRange;
+    const fleeing = dx*dx+dz*dz < range*range &&
+      dx*dx+dz*dz+(terrain(robot.x,robot.z)-player.y)**2 < range*range;
     robot.timer -= dt;
     robot.steer -= dt;
     if (fleeing !== robot.fleeing || robot.timer <= 0) {
-      const far = Math.hypot(robot.homeX - robot.x, robot.homeZ - robot.z) > 17;
       robot.fleeing = fleeing;
       robot.timer = .8 + random() * 1.8;
       robot.steer = 0;
@@ -1050,20 +1747,32 @@ function updateRobots(dt) {
         robot.speed = escapeSpeed;
       } else {
         const choice = random();
-        robot.speed = choice < .32 ? 0 : choice < .58 ? 4.7 : 1.47;
-        robot.heading = far ? Math.atan2(robot.homeX - robot.x, robot.homeZ - robot.z) : random() * Math.PI * 2;
+        const inbound = !inCore(robot.x,robot.z);
+        const nearGoal = (robot.goalX-robot.x)**2+(robot.goalZ-robot.z)**2 < 6**2;
+        if (nearGoal || robot.searchTime<=0) choosePatrol(robot);
+        robot.speed = inbound ? 2.35+choice*.9 : choice<.2 ? 0 : choice<.34 ? 3.6 : 1.64;
+        const toward = Math.atan2(robot.goalX-robot.x,robot.goalZ-robot.z);
+        robot.heading = toward + (random()-.5)*(inbound ? 1.05 : 3.25);
+        if(!robot.speed) robot.scan = robot.facing;
       }
     }
-    if (!robot.speed) continue;
+    robot.searchTime-=dt;
+    if (!robot.speed) {
+      robot.facing = robot.scan + .72*Math.sin(robot.timer*3.7);
+      continue;
+    }
     if (robot.steer <= 0) {
       const target = fleeing ? Math.atan2(dx, dz) : robot.heading;
-      robot.facing = chooseDirection(robot, target);
-      robot.steer = .095;
+      const free = canShuffle(robot,robot.x+Math.sin(target)*.59,robot.z+Math.cos(target)*.59) &&
+        canShuffle(robot,robot.x+Math.sin(target)*1.16,robot.z+Math.cos(target)*1.16);
+      robot.facing = free ? target : chooseDirection(robot,target);
+      robot.steer = fleeing ? .095 : .28;
     }
     const pace = dt * robot.speed;
     const x = robot.x + Math.sin(robot.facing) * pace;
     const z = robot.z + Math.cos(robot.facing) * pace;
     if (!canShuffle(robot, x, z)) {
+      robot.heading=robot.facing+1.35;
       robot.steer = 0;
       continue;
     }
@@ -1132,6 +1841,17 @@ function drawRobot(mesh, glow, robot) {
   const torso = ([a, b, c]) => base([a + .05 * shuffle, .77 - .54 * sit + .045 * Math.abs(shuffle)
     + (b - .77) * Math.cos(lean) - c * Math.sin(lean), c * Math.cos(lean) + (b - .77) * Math.sin(lean)]);
   const silver = 'd1dce5', steel = '889aab', joint = '343e4a';
+  if (!stun && !fall && (x-player.x)**2+(z-player.z)**2>24**2) {
+    box(mesh,0,.68,0,.57,.66,.39,silver,torso);
+    box(mesh,0,1.4,0,.54,.4,.42,silver,torso);
+    box(mesh,0,1.52,.216,.46,.15,.03,joint,torso);
+    for(const side of [-1,1]){
+      box(mesh,side*.12,1.555,.236,.14,.08,.024,'ff1515',torso);
+      box(mesh,side*.37,.69,-side*shuffle*stride,.17,.61,.22,steel,torso);
+      box(mesh,side*.17,.02,side*shuffle*stride,.2,.7,.25,steel,base);
+    }
+    return;
+  }
   box(mesh, 0, .67, 0, .44, .19, .32, joint, torso);
   box(mesh, 0, .83, 0, .59, .49, .38, silver, torso);
   box(mesh, 0, .91, .197, .39, .26, .04, steel, torso);
@@ -1194,10 +1914,10 @@ function drawRobot(mesh, glow, robot) {
   }
 }
 
-const gurmukhi = [...'ੳਅੲਸਹਕਖਗਘਙ'];
+const gurmukhi = [...'ੳਅੲਸਹਕਖਗਘਙਚਛਜਝਞਟਠਡਢਣਤਥਦਧਨਪਫਬਭਮਯਰਲਵੜ'];
 const robotLimit = 5;
 const letterFont = '"Gurmukhi Sangam MN", "Noto Sans Gurmukhi", "Nirmala UI", Raavi, sans-serif';
-const glyphSize = 96;
+const glyphSize = 96, atlasColumns = 7, atlasRows = Math.ceil(gurmukhi.length/atlasColumns);
 const glyphEdges = gurmukhi.map(() => []);
 const letters = [];
 const playerLetters = document.querySelector('#player-letters');
@@ -1212,13 +1932,28 @@ const letterDistricts = [
   { x: -8, z: 12, radius: 5 },
   { x: 10, z: 15, radius: 5 },
   { x: -22, z: 22, radius: 6 },
-  { x: 20, z: 25, radius: 6 },
+  { x: 39, z: 46, radius: 12 },
   { x: 2, z: 36, radius: 7 },
-  { x: -40, z: 12, radius: 7 },
-  { x: -9, z: -68, radius: 16 },
+  { x: -44, z: 32, radius: 14 },
+  { x: -10, z: -72, radius: 11 },
   { x: 96, z: 46, radius: 11 },
-  { x: -58, z: 76, radius: 13 },
-  { x: -142, z: 28, radius: 17 }
+  { x: 152, z: 52, radius: 12 },
+  { x: -142, z: 28, radius: 12 },
+  // Courtyards and lanes in the expanded core.
+  { x:-56, z:44, radius:8 }, { x:-34, z:64, radius:7 },
+  { x:-21, z:48, radius:7 }, { x:-42, z:11, radius:8 },
+  { x:-55, z:-10, radius:8 }, { x:-31, z:-18, radius:8 },
+  { x:-14, z:26, radius:5 }, { x:12, z:28, radius:6 },
+  { x:20, z:19, radius:6 }, { x:14, z:50, radius:7 },
+  { x:1, z:67, radius:7 }, { x:31, z:65, radius:8 },
+  { x:54, z:57, radius:8 }, { x:56, z:39, radius:7 },
+  { x:57, z:12, radius:9 }, { x:36, z:15, radius:8 },
+  { x:35, z:3, radius:6 }, { x:24, z:-11, radius:7 },
+  { x:1, z:-9, radius:5 }, { x:45, z:-12, radius:7 },
+  // Remote farmhouses, the southern lane and wheat.
+  { x:-147, z:11, radius:9 }, { x:133, z:38, radius:8 },
+  { x:3, z:-55, radius:6 }, { x:-60, z:81, radius:10 },
+  { x:77, z:17, radius:10 }
 ];
 
 function hasCover(ax, ay, az, bx, by, bz) {
@@ -1236,11 +1971,14 @@ function villageLocations() {
   const route = roads.flatMap(road => roadCurve(road.points, road.width));
   return letterDistricts.map(({x: cx, z: cz, radius}) => {
     const spots = [];
+    // Only road points within two radii of the nearest one can be nearest to a sample.
+    let nearestCenter=Infinity;
+    for(const [x,z] of route) nearestCenter=Math.min(nearestCenter,Math.hypot(x-cx,z-cz));
+    const localRoute=route.filter(([x,z])=>Math.hypot(x-cx,z-cz)<=nearestCenter+2*radius);
     for (let x = cx - radius; x <= cx + radius; x += .5) {
       for (let z = cz - radius; z <= cz + radius; z += .5) {
         const y = terrain(x,z);
-        if (Math.hypot(x-cx,z-cz) > radius || y < -.45 ||
-            robotStarts.some(([a,b]) => Math.hypot(x-a,z-b) < 2.5)) continue;
+        if (Math.hypot(x-cx,z-cz) > radius || y < -.45) continue;
         if (nearbySolids(x,z).some(box => box.y0 < y + bodyHeight && box.y1 > y + .025 &&
             x > box.x0-.59 && x < box.x1+.59 && z > box.z0-.59 && z < box.z1+.59)) continue;
         const crop = fieldAt(x,z);
@@ -1252,7 +1990,7 @@ function villageLocations() {
           continue;
         }
         let nearest, distance = Infinity;
-        for (const [a,b] of route) {
+        for (const [a,b] of localRoute) {
           const gap = (a-x)**2 + (b-z)**2;
           if (gap < distance) {
             nearest = [a,b];
@@ -1269,6 +2007,7 @@ function villageLocations() {
 }
 
 function startHunt() {
+  pickups.length=0;
   collected = stolen = huntTime = 0;
   finished = false;
   outcome.hidden = true;
@@ -1276,8 +2015,13 @@ function startHunt() {
   playerLetters.replaceChildren();
   robotLetters.replaceChildren();
   locations ??= villageLocations();
-  for (const [glyph, spots] of locations.entries()) {
-    const spot = spots[Math.floor(Math.random() * spots.length)];
+  const order=gurmukhi.map((_,i)=>i);
+  for (const spots of locations) {
+    const [glyph]=order.splice(Math.floor(Math.random()*order.length),1);
+    const start=Math.floor(Math.random()*spots.length);
+    let spot=spots[start];
+    for(let i=1;i<spots.length && letters.some(f=>(f.x-spot.x)**2+(f.z-spot.z)**2<25);i++)
+      spot=spots[(start+i)%spots.length];
     letters.push({...spot, glyph, phase: Math.random() * Math.PI * 2});
   }
   showScore();
@@ -1287,11 +2031,42 @@ function showScore() {
   const lost = stolen >= robotLimit;
   if (!lost && letters.length) return;
   finished = true;
-  releaseStick();
+  releaseControls();
   document.querySelector('#result').textContent = lost ? 'Robots win' : 'You win!';
   document.querySelector('#summary').textContent = 'You collected ' + collected +
     (collected === 1 ? ' letter.' : ' letters.') + ' The robots collected ' + stolen + '.';
   outcome.hidden = false;
+}
+
+// One short, additive burst per pickup. Particles fan out past the player's
+// shoulders, with a soft blue halo and a four-point white glint.
+const pickups=[];
+function drawPickups(glow,dt) {
+  const c=Math.cos(player.facing), s=Math.sin(player.facing);
+  const up=Math.cos(view.pitch), tilt=Math.sin(view.pitch);
+  for(let i=pickups.length-1;i>=0;i--){
+    const burst=pickups[i];
+    burst.age+=dt;
+    if(burst.age>=.82){pickups.splice(i,1);continue;}
+    for(let j=0;j<16;j++){
+      const t=clamp((burst.age-.018*(j%5))/.74,0,1);
+      if(t<=0 || t>=1) continue;
+      const angle=j*2.4+burst.phase, r=(.65+.21*(j%4))*(1-(1-t)**3);
+      const side=Math.cos(angle)*r, depth=Math.sin(angle)*r*.65;
+      const x=burst.x+c*side+s*depth, z=burst.z-s*side+c*depth;
+      const y=burst.y+t*(2.7+.48*Math.sin(j*7))-1.67*t*t+.52*r*Math.sin(j*4);
+      const shine=Math.sin(Math.PI*t**.58)*(.8+.2*Math.cos(15*t+j));
+      const size=(.074+.026*(j%3))*shine;
+      const point=(a,b)=>[x+c*a+s*tilt*b,y+up*b,z-s*a+c*tilt*b];
+      const center=[x,y,z], halo=[.04*shine,.51*shine,shine], core=[shine,shine,shine];
+      for(let k=0;k<8;k++){
+        const a=k*Math.PI/4,b=(k+1)*Math.PI/4;
+        const ray=(angle,radius)=>point(Math.cos(angle)*radius,Math.sin(angle)*radius*1.2);
+        triangle(glow,center,ray(a,size*(k%2?.19:.88)),ray(b,size*(k%2?.88:.19)),core);
+        glow.push(...center,...halo,...ray(a,size*2.05),0,0,0,...ray(b,size*2.05),0,0,0);
+      }
+    }
+  }
 }
 
 function collectLetters(dt) {
@@ -1301,8 +2076,10 @@ function collectLetters(dt) {
     const close = actor => (actor.x-f.x)**2 + (actor.z-f.z)**2 < .94**2;
     const foundByPlayer = close(player) && Math.abs(player.y-f.y) < 1.25;
     if (!foundByPlayer && !robots.some(r => r.hits < hitsToDisable && !r.stun && close(r))) continue;
-    if (foundByPlayer) collected++;
-    else stolen++;
+    if (foundByPlayer) {
+      collected++;
+      pickups.push({x:f.x,y:f.y+(f.inWheat?.65:1.13),z:f.z,age:0,phase:f.phase});
+    } else stolen++;
     const glyph = document.createElement('span');
     glyph.lang = 'pa';
     glyph.dataset.glyph = f.glyph;
@@ -1316,19 +2093,19 @@ function collectLetters(dt) {
 
 function createLetterTexture(program) {
   const atlas = document.createElement('canvas');
-  atlas.width = glyphSize * gurmukhi.length;
-  atlas.height = glyphSize;
+  atlas.width = glyphSize * atlasColumns;
+  atlas.height = glyphSize * atlasRows;
   const context = atlas.getContext('2d');
   context.font = 'bold 76px ' + letterFont;
   context.fillStyle = 'white';
   for (const [index, glyph] of gurmukhi.entries()) {
     const bounds = context.measureText(glyph);
-    const x = index * glyphSize + (glyphSize + bounds.actualBoundingBoxLeft - bounds.actualBoundingBoxRight) / 2;
-    const y = (glyphSize + bounds.actualBoundingBoxAscent - bounds.actualBoundingBoxDescent) / 2;
+    const x = (index%atlasColumns) * glyphSize + (glyphSize + bounds.actualBoundingBoxLeft - bounds.actualBoundingBoxRight) / 2;
+    const y = Math.floor(index/atlasColumns)*glyphSize + (glyphSize + bounds.actualBoundingBoxAscent - bounds.actualBoundingBoxDescent) / 2;
     context.fillText(glyph, x, y, glyphSize - 12);
   }
   for (let index = 0; index < gurmukhi.length; index++) {
-    const mask = context.getImageData(index * glyphSize, 0, glyphSize, glyphSize);
+    const mask = context.getImageData(index%atlasColumns * glyphSize, Math.floor(index/atlasColumns)*glyphSize, glyphSize, glyphSize);
     glyphEdges[index] = traceGlyph(mask.data, glyphSize);
   }
   gl.activeTexture(gl.TEXTURE1);
@@ -1387,7 +2164,7 @@ function drawGlyph(mesh, glyph, x, y, z, size, angle, red = false) {
     return [x + cos * across + sin * depth, y + (.5 - v) * size,
       z - sin * across + cos * depth];
   }
-  const face = (u, v, depth) => [...point(u, v, depth), (glyph + u) / gurmukhi.length, v, style];
+  const face = (u, v, depth) => [...point(u, v, depth), (glyph%atlasColumns + u)/atlasColumns, (Math.floor(glyph/atlasColumns)+v)/atlasRows, style];
   for (const depth of [-halfDepth, halfDepth]) {
     const a = face(0, 0, depth), b = face(1, 0, depth);
     const c = face(1, 1, depth), d = face(0, 1, depth);
@@ -1400,18 +2177,20 @@ function drawGlyph(mesh, glyph, x, y, z, size, angle, red = false) {
   }
 }
 
-function drawCollectedLetters(mesh, viewportHeight, time, animate) {
-  for (const [row, red] of [[playerLetters, false], [robotLetters, true]]) {
+// Bake the collected glyphs only on a pickup or resize. The vertex shader
+// rotates and floats each one around its own screen-space anchor.
+function hudGeometry(height,animate) {
+  const mesh=[], anchors=[];
+  for (const [row,red] of [[playerLetters,false],[robotLetters,true]]) {
     for (const slot of row.children) {
-      const glyph = Number(slot.dataset.glyph);
-      const rect = slot.getBoundingClientRect();
-      const phase = time * .92 + glyph * .19;
-      const hover = animate ? Math.sin(phase * 2) * 2 : 0;
-      drawGlyph(mesh, glyph, rect.left + rect.width / 2,
-        viewportHeight - (rect.top + rect.height / 2) + hover, 0,
-        rect.width * 1.09, animate ? phase : 0, red);
+      const glyph=Number(slot.dataset.glyph), rect=slot.getBoundingClientRect();
+      const left=rect.left+rect.width/2, top=height-rect.top-rect.height/2;
+      const start=mesh.length;
+      drawGlyph(mesh,glyph,0,0,0,rect.width*1.09,0,red);
+      for(let i=start;i<mesh.length;i+=6) anchors.push(left,top,animate ? glyph+1 : -1);
     }
   }
+  return {mesh:new Float32Array(mesh),anchors:new Float32Array(anchors)};
 }
 
 function drawLetter(mesh, glow, letter) {
@@ -1433,8 +2212,8 @@ function drawLetter(mesh, glow, letter) {
   }
 }
 
-function swingAngle() {
-  return -1.67 + 2.65 * smoothstep(.14, .28, strikeTime);
+function swingAngle(time = strikeTime) {
+  return -1.67 + 2.65 * smoothstep(.14, .28, time);
 }
 
 function checkStrike() {
@@ -1451,17 +2230,75 @@ function checkStrike() {
       impact = [x - .08 * sin, y, z - .08 * cos];
       return true;
     }
-    if (strikeRobot(x, y, z)) return true;
+    if (strikeRobot(x, y, z) || startleResident(x, y, z)) return true;
   }
   return false;
 }
 
+// Reuse a small particle pool and the existing smoke pass.
+const dust = Array.from({length: 18}, () => ({age: 1}));
+let nextDust = 0;
+
+function kickDust(x, y, z, count, strength) {
+  for (let i = 0; i < count; i++) {
+    const puff = dust[nextDust];
+    const angle = nextDust * 2.39996;
+    nextDust = (nextDust + 1) % dust.length;
+    const dx = Math.cos(angle), dz = Math.sin(angle);
+    Object.assign(puff, {
+      x: x + dx * .12, y, z: z + dz * .12, age: 0,
+      dx: dx * strength, dz: dz * strength, strength
+    });
+  }
+}
+
+function drawActionEffects(smoke, glow) {
+  const rightX = Math.cos(player.facing), rightZ = -Math.sin(player.facing);
+  for (const puff of dust) {
+    if (puff.age >= .38) continue;
+    const t = puff.age / .38;
+    const x = puff.x + puff.dx * t, z = puff.z + puff.dz * t;
+    const y = puff.y + .052 + .14 * t;
+    const size = .045 + puff.strength * .25 * t;
+    const opacity = .29 * (1 - t) ** 2;
+    const rim = a => [x + size * rightX * Math.cos(a), y + size * .62 * Math.sin(a),
+      z + size * rightZ * Math.cos(a), .71, 0, 1];
+    for (let i = 0; i < 6; i++) {
+      smoke.push(x, y, z, .78, opacity, 1, ...rim(i * Math.PI / 3), ...rim((i + 1) * Math.PI / 3));
+    }
+  }
+
+  if (strikeTime < .16 || strikeTime > .32) return;
+  const head = Math.min(strikeTime, .28);
+  const tail = Math.max(.14, head - .082);
+  const opacity = 1 - smoothstep(.25, .32, strikeTime);
+  const sin = Math.sin(player.facing), cos = Math.cos(player.facing);
+  const point = (angle, reach, y) => {
+    const x = -.24 + Math.sin(angle) * reach, z = .08 + Math.cos(angle) * reach;
+    return [player.x + cos * x + sin * z, player.y + y, player.z - sin * x + cos * z];
+  };
+  for (let i = 0; i < 6; i++) {
+    const a = i / 6, b = (i + 1) / 6;
+    const from = swingAngle(tail + (head - tail) * a);
+    const to = swingAngle(tail + (head - tail) * b);
+    const outer = [opacity * b * .52, opacity * b * .32, opacity * b * .095];
+    const inner = [0, 0, 0];
+    glow.push(...point(from, 1.2, 1.17), ...outer, ...point(to, 1.2, 1.17), ...outer,
+      ...point(from, 1.02, 1.10), ...inner, ...point(from, 1.02, 1.10), ...inner,
+      ...point(to, 1.2, 1.17), ...outer, ...point(to, 1.02, 1.10), ...inner);
+  }
+}
+
 function reset() {
-  resetRobots();
-  Object.assign(player, { x: 0, y: 0, z: 0, vy: 0, facing: 0, grounded: true, walkPhase: 0, walkBlend: 0, tuck: 0, landing: 0 });
+  for (const puff of dust) puff.age = 1;
+  nextDust = 0;
+  resetResidents();
+  Object.assign(player, { x: 0, y: 0, z: 0, vy: 0, facing: 0, grounded: true, walkPhase: 0, walkBlend: 0, tuck: 0, landing: 0, jumpAge: 1, floor: 0, idle: 0 });
   view.distance = chaseDistance;
+  view.pitch = cameraPitch;
   clearActions();
   startHunt();
+  resetRobots();
 }
 function overlaps(box, x, z) {
   const dx = x - clamp(x, box.x0, box.x1);
@@ -1480,21 +2317,22 @@ function pressed(code) {
 }
 function update(dt) {
   if (finished) return;
+  player.idle += dt;
+  player.jumpAge += dt;
+  for (const puff of dust) if (puff.age < .38) puff.age += dt;
   const left = pressed('KeyA') || pressed('ArrowLeft');
   const right = pressed('KeyD') || pressed('ArrowRight');
-  const usingStick = joystick.strength > .12;
-  const turn = usingStick ? -joystick.x : Number(left) - Number(right);
+  const turn = Number(left) - Number(right);
   player.facing += turn * 2.4 * dt;
 
   const forward = pressed('KeyW') || pressed('ArrowUp');
   const backward = pressed('KeyS') || pressed('ArrowDown');
   if (!forward) running = false;
-  const travel = usingStick ? (Math.abs(joystick.y) > .12 ? -Math.sign(joystick.y) : 0) :
-    Number(forward) - Number(backward);
-  playerRunning = usingStick ? joystick.strength >= .76 : running;
+  const travel = drive.id!==null ? 1 : Number(forward) - Number(backward);
+  playerRunning = drive.id!==null ? drive.speed>walkSpeed+.45 : running;
   const { x: previousX, z: previousZ, grounded: wasGrounded } = player;
   if (travel) {
-    const speed = playerRunning ? runSpeed : walkSpeed;
+    const speed = drive.speed || (playerRunning ? runSpeed : walkSpeed);
     const distance = travel * speed * (wasGrounded ? 1 : .916) * dt;
     const x = clamp(player.x + Math.sin(player.facing) * distance, bounds.minX, bounds.maxX);
     const z = clamp(player.z + Math.cos(player.facing) * distance, bounds.minZ, bounds.maxZ);
@@ -1503,6 +2341,8 @@ function update(dt) {
   }
 
   if (jumpQueued && player.grounded) {
+    player.jumpAge = 0;
+    kickDust(player.x, player.y, player.z, 4, .42);
     player.vy = 6.05;
     player.grounded = false;
   }
@@ -1526,25 +2366,36 @@ function update(dt) {
   const followsSlope = player.grounded && previousY - floor < .22;
   player.grounded = nextY <= floor || followsSlope;
   player.y = player.grounded ? floor : nextY;
-  if (!wasGrounded && player.grounded) player.landing = clamp(-player.vy / 6, 0, 1);
+  player.floor = floor;
+  if (!wasGrounded && player.grounded) {
+    player.landing = clamp(-player.vy / 6, 0, 1);
+    if (player.landing > .18) kickDust(player.x, floor, player.z, 6, .30 + player.landing * .42);
+  }
   if (player.grounded) player.vy = 0;
   player.landing *= Math.exp(-dt * 15);
   const jumpPose = player.grounded ? 0 : .55 + .45 * (1 - Math.abs(player.vy) / 6.05);
   player.tuck += (jumpPose - player.tuck) * (1 - Math.exp(-dt * 15));
 
   updateRobots(dt);
+  updateResidents(dt);
   if (!swingConnected && strikeTime >= .16 && strikeTime <= .28) swingConnected = checkStrike();
   collectLetters(dt);
   strikeTime = Math.min(strikeDuration, strikeTime + dt);
   const groundDistance = wasGrounded && player.grounded ? Math.hypot(player.x - previousX, player.z - previousZ) : 0;
-  player.walkPhase = (player.walkPhase + travel * groundDistance * (playerRunning ? 2.48 : 3.3)) % (Math.PI * 2);
+  const footfall = player.walkPhase + travel * groundDistance * (playerRunning ? 2.48 : 3.3);
+  if (groundDistance > 0 && Math.floor(footfall / Math.PI) !== Math.floor(player.walkPhase / Math.PI)) {
+    const side = Math.cos(footfall) > 0 ? .13 : -.13;
+    kickDust(player.x + Math.cos(player.facing) * side, player.y,
+      player.z - Math.sin(player.facing) * side, 2, playerRunning ? .48 : .26);
+  }
+  player.walkPhase = (footfall + Math.PI * 2) % (Math.PI * 2);
   const walkAmount = clamp(groundDistance / (walkSpeed * dt), 0, 1);
   player.walkBlend += clamp(walkAmount - player.walkBlend, -12 * dt, 12 * dt);
 }
 function camera(dt) {
   const target = [player.x, player.y + 1.31, player.z];
-  const horizontal = Math.cos(cameraPitch);
-  const direction = [-Math.sin(player.facing) * horizontal, Math.sin(cameraPitch), -Math.cos(player.facing) * horizontal];
+  const horizontal = Math.cos(view.pitch);
+  const direction = [-Math.sin(player.facing) * horizontal, Math.sin(view.pitch), -Math.cos(player.facing) * horizontal];
   let clearDistance = chaseDistance;
   for (let distance = .09; distance <= chaseDistance; distance += .09) {
     const [x, y, z] = target.map((value, axis) => value + direction[axis] * distance);
@@ -1558,6 +2409,9 @@ function camera(dt) {
   view.distance = Math.min(clearDistance, view.distance + dt * 8);
   return { target, eye: target.map((value, axis) => value + direction[axis] * view.distance) };
 }
+const playerHead = [];
+portrait(playerHead,{skin:'a46039',wrap:'f58116'},true);
+
 function character() {
   const mesh = [];
   const sin = Math.sin(player.facing), cos = Math.cos(player.facing);
@@ -1568,15 +2422,17 @@ function character() {
   const strike = windup * (1 - smoothstep(.28, strikeDuration, strikeTime));
   const stride = player.walkPhase;
   const lift = player.tuck;
-  const bob = .026 * Math.cos(2 * stride) * player.walkBlend - .082 * player.landing;
+  const reach = (1 - smoothstep(.015, .18, player.jumpAge)) * (player.grounded ? 0 : 1);
+  const breath = Math.sin(player.idle * 2.6) * (1 - player.walkBlend) * (1 - lift);
+  const bob = .026 * Math.cos(2 * stride) * player.walkBlend - .1 * player.landing;
   const twist = swing * .125 + strike * (.32 - .83 * follow);
   const sway = .024 * Math.cos(stride) * player.walkBlend;
   const pose = ([x, y, z]) => {
     const torso = smoothstep(.74, 1.34, y);
     x *= .87 + .13 * smoothstep(1.38, 1.5, y);
     const forward = z + torso * (x * twist + .091 * sprint + .039 * player.walkBlend + .078 * lift);
-    const lateral = x + sway * smoothstep(0, 1, y);
-    return [player.x + lateral * cos + forward * sin, player.y + y + bob * smoothstep(.1, .78, y),
+    const lateral = x * (1 + .018 * torso * breath) + sway * smoothstep(0, 1, y);
+    return [player.x + lateral * cos + forward * sin, player.y + y + bob * smoothstep(.1, .78, y) + torso * (.012 * breath + .035 * reach),
       player.z - lateral * sin + forward * cos];
   };
   if (view.distance < .61) return mesh;
@@ -1584,6 +2440,7 @@ function character() {
   function swingPose(hinge, angle, joint, bend, pivot = 0, yaw = 0) {
     const limbSin = Math.sin(angle), limbCos = Math.cos(angle);
     const c = Math.cos(bend), s = Math.sin(bend);
+    const yawCos = Math.cos(yaw), yawSin = Math.sin(yaw);
     return ([x, y, z]) => {
       if (y < joint) {
         const below = y - joint;
@@ -1591,8 +2448,8 @@ function character() {
         z = below * s + z * c;
       }
       const reach = (y - hinge) * limbSin + z * limbCos;
-      return pose([pivot + (x - pivot) * Math.cos(yaw) + reach * Math.sin(yaw),
-        hinge + (y - hinge) * limbCos - z * limbSin, reach * Math.cos(yaw) - (x - pivot) * Math.sin(yaw)]);
+      return pose([pivot + (x - pivot) * yawCos + reach * yawSin,
+        hinge + (y - hinge) * limbCos - z * limbSin, reach * yawCos - (x - pivot) * yawSin]);
     };
   }
   // Elliptical cross sections give the clothing a tailored, folded silhouette.
@@ -1618,7 +2475,7 @@ function character() {
     const knee = .58 * recovery + lift * (1.01 + .22 * side) + player.landing * .65;
     const leg = swingPose(.78, swing * side * .54 - knee * .47 - lift * (.23 + side * .48), .43, knee);
     const hit = side < 0 ? strike : 0;
-    const armSwing = -swing * side * .42 + lift * (.75 * side - .32);
+    const armSwing = -swing * side * .42 + lift * (.75 * side - .32) - reach * (.6 + .16 * side) - player.landing * .33;
     const hip = .11 * side, shoulder = .281 * side;
     const elbowBend = -.12 - .2 * player.walkBlend - lift * .53 - .48 * sprint;
     const arm = swingPose(1.31, armSwing * (1 - hit) - hit * 1.22, 1.06,
@@ -1645,7 +2502,6 @@ function character() {
       segment(mesh, roller, point(.155), point(.52), .069, .069, 'e2a257', 10);
       segment(mesh, roller, point(.52), point(.57), .069, .033, 'bb7339', 10);
     }
-    ellipsoid(mesh, side * .149, 1.427, .096, .044, .098, .079, '30231d', pose, 8, 4);
   }
   garment(pose, 0, [[.507, .272, .176], [.63, .265, .172], [.95, .22, .14], [1.21, .245, .15]], cotton);
   garment(pose, 0, [[.537, .274, .18], [.55, .274, .18]], 'deae67');
@@ -1654,41 +2510,13 @@ function character() {
   garment(pose, 0, [[.806, .274, .184], [.82, .272, .182]], '4b9181');
   segment(mesh, pose, [0, 1.35, 0], [0, 1.5, 0], .108, .095, skin);
   segment(mesh, pose, [0, 1.37, 0], [0, 1.43, 0], .136, .128, 'f4deb5');
-  ellipsoid(mesh, 0, 1.552, .018, .157, .171, .154, skin, pose, 10, 5);
-
-  garment(pose, 0, [[1.306, 0, 0, .136], [1.38, .112, .099, .107],
-    [1.48, .154, .129, .065], [1.53, .147, .115, .051]], '2d2523');
-  ellipsoid(mesh, 0, 1.543, .167, .036, .049, .045, skin, pose);
-  // The crown rises inside the wrapped cloth. The lower folds cover the nape.
-  const crown = ([x, y, z]) => pose([x, y + .17 * z + .025 * x, z]);
-  garment(crown, 0, [[1.48, .126, .137], [1.59, .182, .2], [1.711, .18, .191],
-    [1.794, .132, .146], [1.825, .085, .101], [1.837, 0, 0]], 'ed8019', 20);
-  const radii = [.125, .154, .174, .19, .201, .207, .208, .196];
-  function foldPoint(angle, level, relief = 0) {
-    const index = Math.min(6, Math.floor(level));
-    const radius = radii[index] + (radii[index + 1] - radii[index]) * (level - index) + relief;
-    const x = Math.sin(angle), z = Math.cos(angle);
-    const height = 1.471 + level * .032 + .075 * z + .029 * x * x - .019 * x
-      + .006 * Math.sin(3 * angle + level * .57);
-    return pose([radius * x, height, radius * z * 1.065 - .013]);
-  }
-  for (let band = 0; band < 7; band++) {
-    for (let j = 0; j < 32; j++) {
-      const a = j * Math.PI / 16, b = (j + 1) * Math.PI / 16;
-      const light = .83 + band * .035 - .17 * Math.sin(a);
-      const low = foldPoint(a, band), lowNext = foldPoint(b, band);
-      const lip = foldPoint(a, band + .79, .005), lipNext = foldPoint(b, band + .79, .005);
-      quad(mesh, low, lowNext, lipNext, lip, color('f58116', light));
-      quad(mesh, lip, lipNext, foldPoint(b, band + 1), foldPoint(a, band + 1), color('bf5112', light));
-    }
-  }
-  // The securing strip passes diagonally over the middle of the rear wraps.
-  const tie = (level, edge) => foldPoint(Math.PI + .24 - .049 * level + edge * .126, level, .012);
-  for (let j = 0; j < 7; j++) {
-    for (const side of [-1, 1]) {
-      quad(mesh, tie(j, 0), tie(j, side), tie(j + 1, side), tie(j + 1, 0),
-        color(side > 0 ? 'ff9b26' : 'd96310', .88 + j * .025));
-    }
+  // Keep the head rigid during strikes. Transform the cached mesh around the neck.
+  const [hx,hy,hz]=pose([0,1.545,0]);
+  const face=player.facing-.43*twist, u=Math.cos(face), w=Math.sin(face);
+  for (let i=0;i<playerHead.length;i+=6) {
+    const x=playerHead[i]*1.045, z=playerHead[i+2];
+    mesh.push(hx+u*x+w*z,hy+.95*playerHead[i+1],hz-w*x+u*z,
+      playerHead[i+3],playerHead[i+4],playerHead[i+5]);
   }
   if (impact && strikeTime < .4) {
     const progress = (strikeTime - .16) / .24;
@@ -1731,7 +2559,7 @@ function packScenery() {
   for (const mesh of sceneryChunks.values()) size += mesh.length;
   const vertices = new Float32Array(size), batches = [];
   let offset = 0;
-  for (const mesh of sceneryChunks.values()) {
+  for (const [key,mesh] of sceneryChunks) {
     const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
     for (let i = 0; i < mesh.length; i += 6) {
       for (let axis = 0; axis < 3; axis++) {
@@ -1741,7 +2569,7 @@ function packScenery() {
     }
     const center = low.map((value, axis) => (value + high[axis]) / 2);
     const radius = Math.hypot(...high.map((value, axis) => (value - low[axis]) / 2));
-    batches.push({ center, radius, first: offset / 6, count: mesh.length / 6 });
+    batches.push({ center, radius, interior:key.startsWith('inside:'), first: offset / 6, count: mesh.length / 6 });
     vertices.set(mesh, offset);
     offset += mesh.length;
   }
@@ -1762,6 +2590,7 @@ function drawScenery(batches, matrix, lens) {
   const sideMargin = Math.hypot(lens[0], 1), topMargin = Math.hypot(lens[5], 1);
   let first = 0, count = 0;
   for (const batch of batches) {
+    if (batch.interior && (batch.center[0]-player.x)**2+(batch.center[2]-player.z)**2 > (batch.radius+18)**2) continue;
     if (!batchVisible(batch, matrix, lens, sideMargin, topMargin)) continue;
     if (count && batch.first !== first + count) {
       gl.drawArrays(gl.TRIANGLES, first, count);
@@ -1835,6 +2664,7 @@ function start() {
   gl.attachShader(program, shader(gl.VERTEX_SHADER, `
     attribute vec3 position;
     attribute vec3 tint;
+    attribute vec3 anchor;
     uniform mat4 projection;
     uniform mat4 viewMatrix;
     uniform float seconds;
@@ -1844,9 +2674,22 @@ function start() {
     varying mediump float depth;
     varying highp vec3 world;
     varying mediump float rows;
+    varying mediump float water;
     void main() {
       world = position;
       shade = tint;
+      if (anchor.z != 0.) {
+        float phase = anchor.z < 0. ? 0. : seconds*.92 + (anchor.z-1.)*.19;
+        float angle = .44*sin(phase);
+        world.xz = mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*position.xz;
+        world.xy += anchor.xy + vec2(0.,1.7*sin(2.*phase));
+      }
+      water = scenery ? step(1.5, tint.b) * (1. - step(3.5, tint.b)) : 0.;
+      if (scenery && tint.b > 3.5) {
+        shade.b -= 4.;
+        world.x += .069 * sin(seconds * 2.2 + position.x * .8 + position.z * .71);
+        world.z += .042 * cos(seconds * 1.64 + position.x);
+      } else shade.b -= 2. * water;
       rows = step(1.5, tint.g);
       shade.g -= 2. * rows;
       if (crops) {
@@ -1868,7 +2711,8 @@ function start() {
       if (scenery) {
         float lightness = dot(shade, vec3(.299, .587, .114));
         shade = mix(shade, vec3(lightness), .23);
-        shade = mix(shade, vec3(.89, .84, .74), .105);
+        shade = mix(shade, vec3(.89, .84, .74), .087);
+        shade *= mix(vec3(.95, .965, .94), vec3(1.07, 1.04, .98), smoothstep(0., 5., position.y));
       }
       vec4 cameraSpace = viewMatrix * vec4(world, 1.0);
       gl_Position = projection * cameraSpace;
@@ -1881,19 +2725,22 @@ function start() {
     varying mediump float depth;
     varying highp vec3 world;
     varying mediump float rows;
+    varying mediump float water;
     uniform sampler2D sunMap;
     uniform sampler2D letterAtlas;
     uniform int effect;
     uniform float texel;
+    uniform float seconds, surface;
     uniform vec3 actor;
     float covered(vec2 uv) {
       return smoothstep(.24, .46, texture2D(sunMap, uv).r * 18. - 4. - world.y);
     }
     void main() {
       if (effect == 1) { gl_FragColor = vec4(shade, 1.); return; }
-      if (effect == 2) { gl_FragColor = vec4(vec3(shade.r) * vec3(1., .99, .97), shade.g); return; }
-      if (effect == 3) {
+      if (effect == 2) { gl_FragColor = vec4(shade.r * mix(vec3(1., .99, .97), vec3(1., .79, .54), shade.b), shade.g); return; }
+      if (effect == 3 || effect == 4) {
         vec3 face = shade.b >= 2. ? vec3(1., .43, .46) : vec3(.36, .79, 1.);
+        if (effect == 4) face = shade.b >= 2. ? vec3(.91,.095,.13) : vec3(.025,.34,.93);
         if (mod(shade.b, 2.) > .5) {
           gl_FragColor = vec4(face * shade.r, 1.);
         } else {
@@ -1906,21 +2753,25 @@ function start() {
       vec2 uv = offset + .5;
       // A continuous tent filter blends shadow comparisons across texel boundaries.
       vec2 cellUV = uv / texel - .5;
-      vec2 base = (floor(cellUV) + .5) * texel;
-      vec2 fraction = fract(cellUV);
+      vec2 nearest = floor(cellUV + .5);
+      vec2 base = (nearest + .5) * texel;
+      vec2 fraction = cellUV - nearest;
       float shadow = 0.;
-      for (int i = -1; i <= 2; i++) {
-        for (int j = -1; j <= 2; j++) {
+      for (int i = -1; i <= 1; i++) {
+        for (int j = -1; j <= 1; j++) {
           vec2 tap = vec2(float(i), float(j));
-          vec2 weight = 2. - abs(tap - fraction);
+          vec2 weight = 1.5 - abs(tap - fraction);
           shadow += weight.x * weight.y * covered(base + tap * texel);
         }
       }
-      shadow *= .0625;
+      vec2 norm = 2.5 - abs(fraction);
+      shadow /= norm.x * norm.y;
       shadow *= 1. - smoothstep(.43, .495, max(abs(offset.x), abs(offset.y)));
       vec2 delta = world.xz - actor.xz - vec2(.18, .12);
-      float contact = (1. - smoothstep(.03, .36, dot(delta, delta))) * (1. - smoothstep(.13, .65, abs(world.y - actor.y)));
-      vec3 lit = shade * mix(vec3(1.06, 1.02, .94), vec3(.64, .69, .79), shadow);
+      float above = clamp(actor.y - surface, 0., 1.5);
+      float contact = (1. - smoothstep(.022, .36 + above * .27, dot(delta, delta))) *
+        (1. - smoothstep(.08, .31, abs(world.y - surface))) * (1. - above * .47);
+      vec3 lit = shade * mix(vec3(1.095, 1.04, .947), vec3(.64, .71, .83), shadow);
       lit *= 1. - contact * .37;
       lit *= 1. - rows * (.065 + .065 * cos(world.x * 8.37758)) * (1. - smoothstep(40., 82., depth));
       // A small amount of fine surface variation breaks up the flat plaster and earth.
@@ -1928,8 +2779,13 @@ function start() {
       cell += dot(cell, cell.yzx + 19.19);
       float fleck = fract((cell.x + cell.y) * cell.z) - .5;
       lit *= 1. + .016 * fleck * (1. - smoothstep(4., 16., depth));
-      float fog = smoothstep(20.0, ${sightDistance.toFixed(1)}, depth);
-      gl_FragColor = vec4(mix(lit, vec3(.99, .89, .73), fog), 1.);
+      if (water > .5) {
+        float swell = sin(world.z * 5.7 + .52 * sin(world.x * 2.4) - seconds * 2.05);
+        float gaps = sin(world.x * 3.1 + world.z * .76 + seconds * .59);
+        lit += vec3(.24, .35, .29) * smoothstep(.88, 1., swell) * smoothstep(.2, 1., gaps);
+      }
+      float fog = smoothstep(21.0, ${sightDistance.toFixed(1)}, depth);
+      gl_FragColor = vec4(mix(lit, vec3(.91, .87, .75), fog), 1.);
     }
   `));
   gl.linkProgram(program);
@@ -1944,6 +2800,9 @@ function start() {
 
   const scenery = gl.getUniformLocation(program, 'scenery');
   const land = gl.createBuffer(), avatar = gl.createBuffer();
+  const hudBuffer=gl.createBuffer(), anchorBuffer=gl.createBuffer();
+  const anchor=gl.getAttribLocation(program,'anchor');
+  let hudWidth=0,hudHeight=0,hudCount=0,hudVertices=0;
   const { vertices, batches } = packScenery();
   gl.bindBuffer(gl.ARRAY_BUFFER, land);
   gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
@@ -1963,6 +2822,7 @@ function start() {
   const crops = gl.getUniformLocation(program, 'crops');
   const seconds = gl.getUniformLocation(program, 'seconds');
   const actor = gl.getUniformLocation(program, 'actor');
+  const surface = gl.getUniformLocation(program, 'surface');
   const animateHud = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let previous = performance.now();
   let accumulator = 0;
@@ -1983,6 +2843,7 @@ function start() {
     }
     gl.uniform1f(seconds, (now / 1000) % 10000);
     gl.uniform3f(actor, player.x, player.y, player.z);
+    gl.uniform1f(surface, player.floor);
     gl.viewport(0, 0, width, height);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const { eye, target } = camera(elapsed);
@@ -1999,22 +2860,30 @@ function start() {
     gl.uniform1i(scenery, 0);
     const actors = character(), glow = [], smoke = [];
     for (const robot of robots) {
-      if (Math.hypot(player.x - robot.x, player.z - robot.z) >= 65) continue;
+      const dx=robot.x-eye[0], dz=robot.z-eye[2], depth=-(dx*matrix[2]+dz*matrix[10]);
+      if(depth < -2 || depth>65 || Math.abs(dx*matrix[0]+dz*matrix[8])*lens[0]>depth+3) continue;
       drawRobot(actors, glow, robot);
       shutdownSmoke(smoke, robot);
     }
-    const mesh = new Float32Array(actors);
+    const mesh = drawResidents(actors, eye, lens, smoke);
     bindVertexBuffer(avatar);
     gl.bufferData(gl.ARRAY_BUFFER, mesh, gl.DYNAMIC_DRAW);
     gl.drawArrays(gl.TRIANGLES, 0, mesh.length / 6);
     if (letters.length) {
       const glyphMesh = [];
-      for (const letter of letters) drawLetter(glyphMesh, glow, letter);
+      for (const letter of letters) {
+        const x=letter.x-eye[0], y=letter.y+1-eye[1], z=letter.z-eye[2];
+        const depth=-(x*matrix[2]+y*matrix[6]+z*matrix[10]);
+        if(depth < -1 || Math.abs(x*matrix[0]+z*matrix[8])*lens[0]>depth+2) continue;
+        drawLetter(glyphMesh,glow,letter);
+      }
       gl.uniform1i(effect, 3);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(glyphMesh), gl.DYNAMIC_DRAW);
       gl.drawArrays(gl.TRIANGLES, 0, glyphMesh.length / 6);
       gl.uniform1i(effect, 0);
     }
+    drawActionEffects(smoke, glow);
+    if(pickups.length) drawPickups(glow,elapsed);
     if (glow.length || smoke.length) {
       gl.enable(gl.BLEND);
       gl.depthMask(false);
@@ -2030,17 +2899,28 @@ function start() {
       gl.disable(gl.BLEND);
       gl.uniform1i(effect, 0);
     }
+    if (!collected && !stolen) hudCount=0;
     if (collected || stolen) {
-      const hud = [];
-      const w = canvas.clientWidth, h = canvas.clientHeight;
-      drawCollectedLetters(hud, h, now / 1000, animateHud);
+      const w=canvas.clientWidth,h=canvas.clientHeight;
+      bindVertexBuffer(hudBuffer);
+      if(hudCount!==collected+stolen || hudWidth!==w || hudHeight!==h){
+        const {mesh,anchors}=hudGeometry(h,animateHud);
+        hudWidth=w; hudHeight=h; hudCount=collected+stolen;
+        hudVertices=mesh.length/6;
+        gl.bufferData(gl.ARRAY_BUFFER,mesh,gl.STATIC_DRAW);
+        gl.bindBuffer(gl.ARRAY_BUFFER,anchorBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER,anchors,gl.STATIC_DRAW);
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER,anchorBuffer);
+      gl.enableVertexAttribArray(anchor);
+      gl.vertexAttribPointer(anchor,3,gl.FLOAT,false,0,0);
       // Start a separate depth pass so the 3D letters always sit over the world.
       gl.clear(gl.DEPTH_BUFFER_BIT);
       gl.uniformMatrix4fv(viewMatrix, false, lookAt([0, 0, 1], [0, 0, 0]));
       gl.uniformMatrix4fv(projection, false, [2/w, 0, 0, 0, 0, 2/h, 0, 0, 0, 0, -1/64, 0, -1, -1, 0, 1]);
-      gl.uniform1i(effect, 3);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(hud), gl.DYNAMIC_DRAW);
-      gl.drawArrays(gl.TRIANGLES, 0, hud.length / 6);
+      gl.uniform1i(effect, 4);
+      gl.drawArrays(gl.TRIANGLES,0,hudVertices);
+      gl.disableVertexAttribArray(anchor);
       gl.uniform1i(effect, 0);
     }
     requestAnimationFrame(frame);
@@ -2060,54 +2940,91 @@ window.addEventListener('keydown', event => {
 window.addEventListener('keyup', event => keys.delete(event.code));
 window.addEventListener('blur', () => { keys.clear(); clearActions(); });
 
-function moveStick(event) {
-  if (event.pointerId !== joystick.pointer) return;
-  const rect = stick.getBoundingClientRect();
-  const radius = rect.width * .39;
-  const x = (event.clientX - rect.left - rect.width / 2) / radius;
-  const y = (event.clientY - rect.top - rect.height / 2) / radius;
-  const distance = Math.hypot(x, y);
-  joystick.strength = Math.min(1, distance);
-  joystick.x = x / Math.max(1, distance);
-  joystick.y = y / Math.max(1, distance);
-  stick.style.setProperty('--stick-x', joystick.x * radius + 'px');
-  stick.style.setProperty('--stick-y', joystick.y * radius + 'px');
+// Movement and aiming own separate pointers so both thumbs can work together.
+function setPace(event) {
+  if(event.pointerId!==drive.id) return;
+  const rect=forwardButton.getBoundingClientRect();
+  const fraction=clamp(1-(event.clientY-rect.top)/rect.height,0,1);
+  drive.speed=1.45+(runSpeed-1.45)*clamp((fraction-.06)/.84,0,1);
+  forwardButton.style.setProperty('--speed', (100*fraction)+'%');
 }
-
-function releaseStick() {
-  const pointer = joystick.pointer;
-  Object.assign(joystick, { pointer: null, x: 0, y: 0, strength: 0 });
-  if (pointer !== null && stick.hasPointerCapture(pointer)) stick.releasePointerCapture(pointer);
-  stick.removeAttribute('data-active');
-  stick.style.removeProperty('--stick-x');
-  stick.style.removeProperty('--stick-y');
+function releasePointer(element,state) {
+  const id=state.id;
+  state.id=null;
+  if(id!==null && element.hasPointerCapture(id)) element.releasePointerCapture(id);
 }
-
-stick.addEventListener('pointerdown', event => {
-  if (finished || joystick.pointer !== null || event.button !== 0) return;
+function stopForward() {
+  releasePointer(forwardButton,drive);
+  drive.speed=0;
+  forwardButton.style.removeProperty('--speed');
+}
+function stopLook() {
+  releasePointer(canvas,look);
+  canvas.removeAttribute('data-drag');
+}
+function releaseControls() {
+  stopForward();
+  stopLook();
+  lastTap=null;
+}
+forwardButton.addEventListener('pointerdown',event=>{
+  if(finished || event.button!==0 || drive.id!==null) return;
   event.preventDefault();
-  joystick.pointer = event.pointerId;
-  stick.setPointerCapture(event.pointerId);
-  stick.setAttribute('data-active', '');
-  moveStick(event);
+  drive.id=event.pointerId;
+  forwardButton.setPointerCapture(drive.id);
+  setPace(event);
 });
-stick.addEventListener('pointermove', moveStick);
-for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-  stick.addEventListener(type, event => {
-    if (event.pointerId === joystick.pointer) releaseStick();
+forwardButton.addEventListener('pointermove',setPace);
+for(const type of ['pointerup','pointercancel','lostpointercapture']){
+  forwardButton.addEventListener(type,event=>{
+    if(event.pointerId===drive.id) stopForward();
   });
 }
-for (const button of document.querySelectorAll('[data-key]')) {
-  button.addEventListener('pointerdown', event => {
-    if (event.button !== 0) return;
-    event.preventDefault();
-    beginAction(button.dataset.key, event.timeStamp);
-  });
-  button.addEventListener('click', event => {
-    if (event.detail === 0) beginAction(button.dataset.key, event.timeStamp);
+canvas.addEventListener('pointerdown',event=>{
+  if(finished || event.button!==0 || look.id!==null) return;
+  event.preventDefault();
+  Object.assign(look,{id:event.pointerId,x:event.clientX,y:event.clientY,start:event.timeStamp,drag:false});
+  canvas.setPointerCapture(look.id);
+});
+function dragView(event) {
+  if(event.pointerId!==look.id) return;
+  const dx=event.clientX-look.x, dy=event.clientY-look.y;
+  if(!look.drag && dx*dx+dy*dy<36) return;
+  look.drag=true;
+  lastTap=null;
+  canvas.setAttribute('data-drag','');
+  const scale=2.65/Math.max(320,Math.min(canvas.clientWidth,canvas.clientHeight));
+  player.facing-=dx*scale;
+  view.pitch=clamp(view.pitch+dy*scale*.71,-.32,1.1);
+  look.x=event.clientX;
+  look.y=event.clientY;
+}
+canvas.addEventListener('pointermove',dragView);
+canvas.addEventListener('pointerup',event=>{
+  if(event.pointerId!==look.id) return;
+  dragView(event);
+  const {clientX:x,clientY:y,timeStamp:time}=event;
+  if(look.drag || time-look.start>250) lastTap=null;
+  else if(lastTap && time-lastTap.time<=320 && Math.hypot(x-lastTap.x,y-lastTap.y)<48){
+    beginAction('Space',time);
+    lastTap=null;
+  } else lastTap={x,y,time};
+  stopLook();
+});
+for(const type of ['pointercancel','lostpointercapture']) {
+  canvas.addEventListener(type,event=>{
+    if(event.pointerId===look.id){lastTap=null;stopLook();}
   });
 }
-
+const strikeButton=document.querySelector('#strike');
+strikeButton.addEventListener('pointerdown',event=>{
+  if(finished || event.button!==0) return;
+  event.preventDefault();
+  beginAction('KeyX',event.timeStamp);
+});
+strikeButton.addEventListener('click',event=>{
+  if(!finished && event.detail===0) beginAction('KeyX',event.timeStamp);
+});
 document.querySelector('#again').onclick = reset;
 if (gl) start();
 </script>
