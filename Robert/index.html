@@ -299,7 +299,12 @@ function box(mesh, x, y, z, w, h, d, hex, transform = point => point) {
   for (const [points, light] of [
     [[a, b, f, e], .88], [[b, c, g, f], .71], [[c, d0, i, g], .78],
     [[d0, a, e, i], .99], [[e, f, g, i], 1.11], [[a, b, c, d0], .64]
-  ]) quad(mesh, ...points.map(transform), color(hex, light));
+  ]) {
+    const tint = color(hex, light);
+    if (h > .5 && points[0][1] !== points[2][1] && plasterColors.has(hex)) tint[1] += 6;
+    if (hex === 'b29776' && points[0] === e) tint[1] += 10;
+    quad(mesh, ...points.map(transform), tint);
+  }
 }
 function ellipsoid(mesh, x, y, z, rx, ry, rz, hex, transform = point => point, sides = 8, rings = 4) {
   function vertex(theta, phi) {
@@ -314,7 +319,10 @@ function ellipsoid(mesh, x, y, z, rx, ry, rz, hex, transform = point => point, s
     for (let side = 0; side < sides; side++) {
       const left = 2 * Math.PI * side / sides, right = 2 * Math.PI * (side + 1) / sides;
       const light = .83 + .23 * Math.cos(bottom) - .14 * Math.cos((left + right) / 2);
-      quad(mesh, vertex(left, bottom), vertex(right, bottom), vertex(right, top), vertex(left, top), color(hex, light));
+      // At each pole one triangle collapses to a line.
+      const a = vertex(left, bottom), c = vertex(right, top), rgb = color(hex, light);
+      if (row) triangle(mesh, a, vertex(right, bottom), c, rgb);
+      if (row < rings - 1) triangle(mesh, a, c, vertex(left, top), rgb);
     }
   }
 }
@@ -356,26 +364,47 @@ const settlements = [
 function inSettlement(x,z){
   return settlements.some(b=>Math.abs(x-b.x)<b.rx && Math.abs(z-b.z)<b.rz);
 }
-const fields = [];
+const fieldGrid = [];
 for (let row = 0; row < 9; row++) {
   for (let column = 0; column < 8; column++) {
     if ((column === 3 || column === 4) && row >= 2 && row <= 5) continue;
     const x = -192 + column * 48, z = -180 + row * 44;
     const wheat = (row + column + Math.floor(row / 3)) % 2 === 0;
-    fields.push({ x, z, wheat });
+    fieldGrid[row * 8 + column] = { x, z, wheat };
   }
 }
 function fieldAt(x, z) {
   if(inSettlement(x,z)) return;
-  return fields.find(plot => x >= plot.x && x < plot.x + 44 && z >= plot.z && z < plot.z + 40);
+  const col = Math.floor((x + 192) / 48), row = Math.floor((z + 180) / 44);
+  if (col < 0 || col >= 8) return;
+  const plot = fieldGrid[row * 8 + col];
+  if (plot && x < plot.x + 44 && z < plot.z + 40) return plot;
 }
 
 // Only generate individual plants in nearby tiles. Distant rows use the terrain shader.
-const cropTile = 12;
+const cropTile = 12, cropRadius = Math.hypot(cropTile/2, cropTile/2, 3.5);
+// One tile has 16 by 32 planting sites and at most 13 triangles per plant.
+// bufferData copies the populated slice before the next tile overwrites it.
+const cropScratch = new Float32Array(16 * 32 * 13 * 3 * 6);
 const cropBuffers = new Map();
 const clearTrack = new Set();
 function cropPatch(x0, z0) {
-  const mesh = [];
+  let count = 0;
+  function vertex(p, rgb) {
+    cropScratch[count++] = p[0];
+    cropScratch[count++] = p[1];
+    cropScratch[count++] = p[2];
+    cropScratch[count++] = rgb[0];
+    cropScratch[count++] = rgb[1];
+    cropScratch[count++] = rgb[2];
+  }
+  function tri(a,b,c,rgb) {
+    vertex(a,rgb); vertex(b,rgb); vertex(c,rgb);
+  }
+  function face(a,b,c,d,rgb) {
+    tri(a,b,c,rgb); tri(a,c,d,rgb);
+  }
+  const green = color('477039');
   for (let x = x0 + .375; x < x0 + cropTile; x += .75) {
     for (let z = z0 + .1875; z < z0 + cropTile; z += .375) {
       const plot = fieldAt(x, z);
@@ -383,34 +412,36 @@ function cropPatch(x0, z0) {
       const variation = .5 + .5 * Math.sin(x * 379 + z * 49);
       const y = terrain(x, z) - .025;
       if (plot.wheat) {
+        const stem = color('bb8c31', .9 + variation * .2);
         for (let i = -1; i <= 1; i++) {
           const jitter = Math.sin(57.91 * x + z * 53.6 + i * 21.4);
           const px = x + i * .15 + jitter * .048, pz = z + i * .09 + jitter * .066;
           const h = .79 + variation * .15 + jitter * .079, lean = i * .048 + jitter * .1;
-          const stem = color('bb8c31', .9 + variation * .2);
           const ear = color(i === 0 ? 'ffdf8a' : 'efbd51', .95 + variation * .09);
-          triangle(mesh, [px - .035, y, pz], [px + .035, y, pz + .03], [px + lean, y + h, pz], stem);
+          tri([px - .035, y, pz], [px + .035, y, pz + .03], [px + lean, y + h, pz], stem);
           const tip = px + lean;
-          quad(mesh, [tip, y + h - .21, pz], [tip - .034, y + h - .07, pz - .023],
+          face([tip, y + h - .21, pz], [tip - .034, y + h - .07, pz - .023],
             [tip + lean * .36, y + h + .08, pz], [tip + .036, y + h - .08, pz + .032], ear);
-          triangle(mesh, [px, y + .13, pz], [px + .07, y + .38, pz], [px + i * .19, y + .68, pz + .16], stem);
+          tri([px, y + .13, pz], [px + .07, y + .38, pz], [px + i * .19, y + .68, pz + .16], stem);
         }
       } else {
         const h = .31 + variation * .14;
-        triangle(mesh, [x - .04, y, z], [x + .04, y, z], [x, y + h, z], color('477039'));
+        tri([x - .04, y, z], [x + .04, y, z], [x, y + h, z], green);
+        const light = color('709639', .92 + .22 * variation), dark = color('4e7b36', .92 + .22 * variation);
         for (let i = 0; i < 6; i++) {
           const a = i * 2.4 + variation, dx = Math.cos(a), dz = Math.sin(a);
           const top = y + h * (.62 + i * .07);
           const leaf = (r, w, lift) => [x + r * dx - w * dz, top + lift, z + r * dz + w * dx];
-          quad(mesh, leaf(0, 0, -.06), leaf(.16, .108, .06), leaf(.306, 0, .028),
-            leaf(.16, -.108, .025), color(i % 2 ? '709639' : '4e7b36', .92 + .22 * variation));
+          face(leaf(0, 0, -.06), leaf(.16, .108, .06), leaf(.306, 0, .028),
+            leaf(.16, -.108, .025), i % 2 ? light : dark);
         }
       }
     }
   }
-  return new Float32Array(mesh);
+  return cropScratch.subarray(0,count);
 }
-function drawCrops(bindVertexBuffer) {
+function drawCrops(bindVertexBuffer, matrix, lens) {
+  const sideMargin = Math.hypot(lens[0], 1), topMargin = Math.hypot(lens[5], 1);
   const centerX = Math.floor(player.x / cropTile), centerZ = Math.floor(player.z / cropTile);
   for (const [key, tile] of cropBuffers) {
     if (Math.abs(tile.x - centerX) > 2 || Math.abs(tile.z - centerZ) > 2) {
@@ -420,6 +451,10 @@ function drawCrops(bindVertexBuffer) {
   }
   for (let x = centerX - 2; x <= centerX + 2; x++) {
     for (let z = centerZ - 2; z <= centerZ + 2; z++) {
+      // Beyond 23 m the shader has sunk every stem beneath the soil.
+      const cx = (x+.5)*cropTile, cz = (z+.5)*cropTile;
+      const dx = Math.max(0,Math.abs(cx-player.x)-cropTile/2), dz = Math.max(0,Math.abs(cz-player.z)-cropTile/2);
+      if (dx*dx + dz*dz > 23*23) continue;
       const key = x + ',' + z;
       if (!cropBuffers.has(key)) {
         const data = cropPatch(x * cropTile, z * cropTile);
@@ -428,10 +463,10 @@ function drawCrops(bindVertexBuffer) {
           gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
           gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
         }
-        cropBuffers.set(key, { x, z, buffer, count: data.length / 6 });
+        cropBuffers.set(key, { x, z, buffer, count: data.length / 6, center:[cx,0,cz], radius:cropRadius });
       }
       const tile = cropBuffers.get(key);
-      if (!tile.buffer) continue;
+      if (!tile.buffer || !batchVisible(tile,matrix,lens,sideMargin,topMargin)) continue;
       bindVertexBuffer(tile.buffer);
       gl.drawArrays(gl.TRIANGLES, 0, tile.count);
     }
@@ -444,6 +479,7 @@ const palettes = {
   brick: ['c07659', 'ffe4b1', '874639'],
   ochre: ['d4a06c', '81573f', 'a46242']
 };
+const plasterColors = new Set(Object.values(palettes).map(p => p[0]));
 // Facing is a quarter turn from a door on the negative-z side.
 const houses = [
   { name: 'Orchard courtyard', x: -40, z: 12, w: 15, d: 12, facing: 2, form: 'court', palette: 'lime' },
@@ -569,7 +605,9 @@ function chunkKey(x, z) {
   return Math.floor(x / chunkSize) + ',' + Math.floor(z / chunkSize);
 }
 function meshAt(x, z, group='') {
-  const key = group + chunkKey(x, z);
+  // Furnishings need a tighter visibility bound than the village skyline.
+  const scale = group === 'inside:' ? 3 : 1;
+  const key = group + chunkKey(x*scale,z*scale);
   if (!sceneryChunks.has(key)) sceneryChunks.set(key, []);
   return sceneryChunks.get(key);
 }
@@ -612,7 +650,7 @@ function buildGround() {
       const c = [right, groundSample(right, far), far], d = [x, groundSample(x, far), far];
       const hex = terrainColor(x + tileSize / 2, z + tileSize / 2);
       const tint = color(hex, .985 + random() * .03);
-      if (fieldAt(x + 2, z + 2)) tint[1] += 2;
+      tint[1] += fieldAt(x + 2, z + 2) ? 2 : 4;
       quad(meshAt(x, z), a, b, c, d, tint);
     }
   }
@@ -644,7 +682,7 @@ function roadCurve(points, width) {
 }
 
 function grass(x, z, size) {
-  const mesh = meshAt(x, z), y = terrain(x, z);
+  const mesh = meshAt(x, z, 'detail:'), y = terrain(x, z);
   for (let i = 0; i < 7; i++) {
     const dx = (random() - .5) * size, dz = (random() - .5) * size;
     const height = y + size * (.4 + random());
@@ -681,7 +719,9 @@ function buildRoad({ points, width, surface }, layer) {
     });
     if (previous) {
       for (let j = 0; j < lights.length; j++) {
-        quad(mesh, previous[j], previous[j + 1], row[j + 1], row[j], color(surface, lights[j] + random() * .025));
+        const dust = color(surface, lights[j] + random() * .025);
+        dust[1] += 8;
+        quad(mesh, previous[j], previous[j + 1], row[j + 1], row[j], dust);
       }
     }
     previous = row;
@@ -731,6 +771,7 @@ function doorWall(mesh, pose, width, height, z, door, head, tint, offset = 0) {
 }
 function buildRoom(mesh, pose, w, d, form, palette) {
   const [walls, trim, roof] = palette;
+  const [x,,z]=pose([0,0,0]), detail=meshAt(x,z,'detail:');
   const front = -d / 2, h = form === 'tile' ? 2.75 : 3, head = 2.24, door = 1.62;
   solidBox(mesh, pose, 0, -.1, -front, w, h + .1, .24, walls);
   for (const side of [-1, 1]) {
@@ -739,7 +780,7 @@ function buildRoom(mesh, pose, w, d, form, palette) {
     const windowX = side * (w / 4 + .35);
     box(mesh, windowX, 1.03, front - .14, .83, 1.01, .07, trim, pose);
     box(mesh, windowX, 1.11, front - .185, .7, .85, .045, '35403a', pose);
-    for (let bar = -1; bar <= 1; bar++) box(mesh, windowX + bar * .17, 1.1, front - .22, .035, .88, .035, 'b8aa83', pose);
+    for (let bar = -1; bar <= 1; bar++) box(detail, windowX + bar * .17, 1.1, front - .22, .035, .88, .035, 'b8aa83', pose);
     box(mesh, windowX, .98, front - .21, 1.05, .1, .3, 'f5d59e', pose);
     box(mesh, windowX, 2.05, front - .25, 1.14, .11, .47, roof, pose);
     box(mesh, side * (w / 4 + .43), .015, front - .13, w / 2 - .86, .34, .075, trim, pose);
@@ -748,16 +789,16 @@ function buildRoom(mesh, pose, w, d, form, palette) {
     for (let course = 0; course < 3; course++) {
       for (let brick = 0; brick < 3 - course; brick++) {
         const patch = front + .36 + .32 * brick + .16 * course;
-        box(mesh, side * (w / 2 + .129), .4 + .145 * course, patch, .026, .13, .297,
+        box(detail, side * (w / 2 + .129), .4 + .145 * course, patch, .026, .13, .297,
           brick % 2 ? 'c2714b' : 'ac583a', pose);
       }
     }
-    if (w > 5.5) shrub(mesh, pose, side * (w / 2 - 1), front - .54, .67);
+    if (w > 5.5) shrub(detail, pose, side * (w / 2 - 1), front - .54, .67);
   }
   doorWall(mesh, pose, w, h, front, door, head, walls);
   box(mesh, 0, h - .28, front - .15, w + .22, .11, .13, 'f4ce95', pose);
   box(mesh, 0, .06, front - .15, 1.8, .06, .66, 'dbb78a', pose);
-  for (let i = -3; i <= 3; i++) box(mesh, i * .22, 2.43, front - .14, .13, .12, .06, trim, pose);
+  for (let i = -3; i <= 3; i++) box(detail, i * .22, 2.43, front - .14, .13, .12, .06, trim, pose);
   box(mesh, 0, head, front - .15, 1.93, .13, .13, trim, pose);
   box(mesh, 0, .018, 0, w, .035, d, 'b29776', pose);
   // Keep the decorative eaves out of the adjacent stair lane.
@@ -765,7 +806,7 @@ function buildRoom(mesh, pose, w, d, form, palette) {
   collider(pose, 0, h, 0, w + .24, .18, d + .24);
   if (form !== 'tile') {
     box(mesh, 0, h + .179, 0, w + .27, .008, d + .23, 'cd966b', pose);
-    for (let i = 1; i < d; i++) box(mesh, 0, h + .187, front + i, w, .004, .022, 'b8825f', pose);
+    for (let i = 1; i < d; i++) box(detail, 0, h + .187, front + i, w, .004, .022, 'b8825f', pose);
   }
   if (form === 'tile') {
     const a = pose([-w / 2 - .3, h + .12, front - .27]), b = pose([0, h + .98, front - .27]);
@@ -782,7 +823,6 @@ function buildRoom(mesh, pose, w, d, form, palette) {
     box(mesh, 0, h + .18, front - .21, w + .55, .26, .15, walls, pose);
     box(mesh, 0, h + .18, -front + .21, w + .55, .26, .15, walls, pose);
   }
-  const [x,,z]=pose([0,0,0]);
   furnish(meshAt(x,z,'inside:'), pose, w, d, trim);
 }
 function buildHouse({ x, z, w, d, facing, form, palette }) {
@@ -890,7 +930,56 @@ function furnish(mesh, pose, w, d, trim) {
     box(mesh, 0, .069, end * 1.11 - .09, rugWidth, .01, .071, 'f8c360', pose);
     box(mesh, 0, .069, end * 1.01 - .09, rugWidth, .01, .036, 'f8dd8d', pose);
   }
+  // Diamonds woven down the centre of the dhurrie, with contrasting selvedges.
+  function diamond(x,y,z,r,hex) {
+    quad(mesh,pose([x-r,y,z]),pose([x,y,z+r]),pose([x+r,y,z]),pose([x,y,z-r]),color(hex));
+  }
+  for(let i=-1;i<=1;i++) {
+    const z=i*.58-.09;
+    diamond(0,.074,z,.27,'ebae50');
+    diamond(0,.077,z,.19,cloth);
+    diamond(0,.08,z,.09,'fae3a2');
+    for(const side of [-1,1]) diamond(side*.43,.075,z,.082,'e9bd77');
+  }
+  for(const side of [-1,1]) {
+    const x=side*(rugWidth/2-.09);
+    quad(mesh,pose([x,.073,-1.18]),pose([x+.03,.073,-1.18]),
+      pose([x+.03,.073,1]),pose([x,.073,1]),color('e7b360'));
+  }
   if (w < 5 || d < 4.3) return;
+  // A little framed landscape above the shelf. Flat layers keep the scene inexpensive.
+  const [wx,,wz]=pose([0,0,0]), variant=Math.abs(Math.floor(wx+wz))%3;
+  const wallZ=back+.09;
+  function panel(x,y,width,height,z,hex) {
+    quad(mesh,pose([x-width/2,y,z]),pose([x+width/2,y,z]),
+      pose([x+width/2,y+height,z]),pose([x-width/2,y+height,z]),color(hex));
+  }
+  panel(0,1.42,1.36,.88,wallZ,'633a27');
+  panel(0,1.46,1.28,.8,wallZ-.005,'ffe6ad');
+  panel(0,1.52,1.16,.68,wallZ-.01,['e9945a','75b7bd','eeac7b'][variant]);
+  const sun=variant===1?-.31:.31;
+  for(let i=0;i<10;i++) {
+    const rim=a=>pose([sun+.115*Math.cos(a),2+.115*Math.sin(a),wallZ-.015]);
+    triangle(mesh,pose([sun,2,wallZ-.015]),rim(i*Math.PI/5),rim((i+1)*Math.PI/5),color('fff1a6'));
+  }
+  for(let i=0;i<3;i++) {
+    const z=wallZ-.02-i*.005, y=1.79-i*.081, tilt=i%2?.06:-.04;
+    quad(mesh,pose([-.58,1.52,z]),pose([.58,1.52,z]),pose([.58,y+tilt,z]),
+      pose([-.58,y-tilt,z]),color(['748c80','f1be50','728139'][i]));
+  }
+  const treeX=-sun;
+  panel(treeX,1.65,.028,.28,wallZ-.04,'59432e');
+  ellipsoid(mesh,treeX,1.94,wallZ-.05,.126,.107,.007,'38574d',pose,7,3);
+  box(mesh,0,.94,back-.06,1.58,.075,.34,wood,pose);
+  const side=variant===0?-1:1;
+  for(let i=0;i<3;i++) {
+    box(mesh,-side*(.46+i*.025),1.015+i*.059,back-.07,.37,.057,.22,
+      [textile,'ffe5ad','964d36'][i],pose);
+  }
+  const pot=variant===2?'db983a':'bc5c32';
+  ellipsoid(mesh,side*.47,1.165,back-.07,.142,.16,.14,pot,pose,8,4);
+  segment(mesh,pose,[side*.47,1.25,back-.07],[side*.47,1.36,back-.07],.073,.085,pot,8);
+  box(mesh,side*.145,1.015,back-.06,.14,.18,.14,'efc16e',pose);
   const sx = w / 2 - .74, sz = -d / 2 + 1.55;
   solidBox(mesh, pose, sx, .08, sz, .91, .37, 2.02, '345c5a');
   solidBox(mesh, pose, sx + .36, .45, sz, .18, .47, 2.02, '437974');
@@ -905,7 +994,11 @@ function furnish(mesh, pose, w, d, trim) {
   for (const x of [-.26, .26]) {
     for (const z of [-.54, .54]) solidBox(mesh, pose, tx + x, .05, sz + z, .08, .41, .08, wood);
   }
-  segment(mesh, pose, [tx, .56, sz], [tx, .68, sz], .06, .08, 'efe1c1');
+  box(mesh,tx,.56,sz,.49,.027,.65,'74402a',pose);
+  for(const side of [-1,1]) {
+    segment(mesh,pose,[tx,.587,sz+.14*side],[tx,.725,sz+.14*side],.057,.077,'efe1c1');
+    ellipsoid(mesh,tx,.727,sz+.14*side,.063,.005,.063,'804624',pose,7,2);
+  }
 }
 
 function shrub(mesh, pose, x, z, size) {
@@ -1753,23 +1846,65 @@ function residentModel(v) {
   return parts;
 }
 
+// Ambient dogs use clear stretches of lane. They never join the hunt,
+// collision grid or the list of villagers that react to a strike.
+function villageDog(cx,cz,rx,rz,phase,pace,coat,patch) {
+  const body=[], head=[], leg=[], tail=[], local=p=>p, cream='fff1cf';
+  ellipsoid(body,0,0,0,.129,.136,.32,coat,local,8,4);
+  ellipsoid(body,0,.038,-.04,.123,.117,.19,patch,local,7,3);
+  segment(body,local,[0,.01,.18],[0,.16,.265],.125,.089,coat);
+  ellipsoid(body,0,.025,.229,.084,.135,.063,cream,local,6,3);
+  ellipsoid(head,0,.025,.028,.128,.128,.136,coat,local,8,4);
+  segment(head,local,[0,.003,.09],[0,-.01,.21],.093,.05,cream);
+  ellipsoid(head,0,.005,.204,.049,.036,.036,'302222',local,6,3);
+  for(const side of [-1,1]) {
+    segment(head,local,[side*.079,.093,.01],[side*.118,.23,-.012],.064,.009,patch,5);
+    ellipsoid(head,side*.073,.058,.121,.021,.023,.019,'241815',local,6,3);
+  }
+  segment(leg,local,[0,0,0],[0,-.14,.01],.061,.036,coat,6);
+  segment(leg,local,[0,-.132,.01],[0,-.267,0],.037,.024,coat,5);
+  ellipsoid(leg,0,-.269,.018,.038,.035,.059,cream,local,6,3);
+  segment(tail,local,[0,0,0],[0,.102,-.135],.048,.039,coat,6);
+  segment(tail,local,[0,.097,-.13],[0,.235,-.129],.04,.034,coat,6);
+  segment(tail,local,[0,.228,-.13],[0,.277,-.037],.035,.018,cream,6);
+  return {cx,cz,rx,rz,phase,pace,dog:true,mobile:true,
+    parts:{body:new Float32Array(body),head:new Float32Array(head),
+      leg:new Float32Array(leg),tail:new Float32Array(tail)},
+    size:body.length+head.length+4*leg.length+tail.length};
+}
+const dogs=[
+  villageDog(0,5.8,2.1,2.4,-2.75,.89,'ce7731','8d4623'),
+  villageDog(-30,17,.8,6,2.6,.52,'e8c492','594537'),
+  villageDog(26,20,1,4,1.1,.86,'493d37','261f1e'),
+  villageDog(-5,37,1.2,6,4.1,.58,'f5dfbf','ad5829')
+];
+function positionDog(dog,time) {
+  const t=time*dog.pace+dog.phase, angle=t+.43*Math.sin(2*t);
+  const a=Math.sin(angle), b=Math.cos(angle);
+  dog.x=dog.cx+dog.rx*b;
+  dog.z=dog.cz+dog.rz*a;
+  dog.facing=Math.atan2(-dog.rx*a,dog.rz*b);
+  dog.stride=angle*16;
+  dog.blend=smoothstep(.15,.84,1+.86*Math.cos(2*t));
+}
+function drawDog(dog,time,draw) {
+  const p=dog.parts, run=dog.blend, step=Math.sin(dog.stride)*run;
+  const y=.338+.046*step*step;
+  draw(p.body,0,y,0,-.055*step);
+  draw(p.head,0,y+.142,.261,.055+.07*step+.56*(1-run),.12*Math.sin(time*3));
+  draw(p.tail,0,y+.039,-.224,.11*step,.43*Math.sin(time*10+dog.phase));
+  for (const side of [-1,1]) {
+    draw(p.leg,side*.076,y-.035,.185,side*.67*step);
+    draw(p.leg,side*.076,y-.035,-.19,-side*.63*step);
+  }
+}
+
 // Append directly to the reusable actor upload buffer, in the same draw as the player.
 let actorBuffer = new Float32Array(262144);
 function drawResident(mesh, offset, v, time, base, distant=false) {
   const sin = Math.sin(v.facing), cos = Math.cos(v.facing);
-  const seconds = time + v.phase;
-  const elapsed = .57 - v.startle;
-  const raise = smoothstep(0,.14,elapsed) * (1-smoothstep(.28,.57,elapsed));
-  const flight = Math.min(1,elapsed/.4);
-  const jump = 1.18 * flight * (1-flight);
-  const ground = base + jump;
-  const sway = Math.sin(v.stride) * v.blend * (1-raise);
-  const hip = (v.seat ? v.seat+.095 : .834) - .039*sway*sway;
-  const chest = hip + .009*Math.sin(seconds*2.25);
-  const talk = v.job === 'chat' ? Math.max(0,Math.sin(seconds*1.65)) : 0;
-  const pull = v.job === 'stitch' ? (.5+.5*Math.sin(seconds*3.3))**2 : 0;
-
-  // Pitch about the joint, then rotate the whole person about the vertical.
+  let ground = base;
+  // Pitch about the joint, then rotate the whole model about the vertical.
   function draw(part,x,y,z,pitch=0,yaw=0,length=1) {
     const c = Math.cos(pitch), s = Math.sin(pitch);
     const u = Math.cos(v.facing+yaw), w = Math.sin(v.facing+yaw);
@@ -1784,6 +1919,22 @@ function drawResident(mesh, offset, v, time, base, distant=false) {
       mesh[offset++] = part[i+5];
     }
   }
+  if (v.dog) {
+    drawDog(v,time,draw);
+    return offset;
+  }
+  const seconds = time + v.phase;
+  const elapsed = .57 - v.startle;
+  const raise = smoothstep(0,.14,elapsed) * (1-smoothstep(.28,.57,elapsed));
+  const flight = Math.min(1,elapsed/.4);
+  const jump = 1.18 * flight * (1-flight);
+  ground += jump;
+  const sway = Math.sin(v.stride) * v.blend * (1-raise);
+  const hip = (v.seat ? v.seat+.095 : .834) - .039*sway*sway;
+  const chest = hip + .009*Math.sin(seconds*2.25);
+  const talk = v.job === 'chat' ? Math.max(0,Math.sin(seconds*1.65)) : 0;
+  const pull = v.job === 'stitch' ? (.5+.5*Math.sin(seconds*3.3))**2 : 0;
+
   const parts = v.parts;
   draw(parts.torso,0,chest,0,v.job==='carry'?.075:0);
   const nod = parts.work ? .26+pull*.06 : .025+.11*talk;
@@ -1825,7 +1976,9 @@ function drawResidents(actors, eye, lens, smoke) {
   let offset = actors.length;
   actorBuffer.set(actors);
   const sin = Math.sin(player.facing), cos = Math.cos(player.facing);
-  for (const v of villagers) {
+  for (let i=0;i<villagers.length+dogs.length;i++) {
+    const v=i<villagers.length ? villagers[i] : dogs[i-villagers.length];
+    if (v.dog) positionDog(v,player.idle);
     const x = v.x-eye[0], z = v.z-eye[2], depth = x*sin + z*cos;
     if (depth < -1 || depth > 34 || Math.abs(x*cos-z*sin)*lens[0] > depth+2) continue;
     if (v.room && (depth > 12 || hasCover(eye[0],eye[1],eye[2],v.x,1.25,v.z))) continue;
@@ -1838,7 +1991,8 @@ function drawResidents(actors, eye, lens, smoke) {
     if (v.mobile) {
       if (clearTrack.has(Math.floor(v.x)+','+Math.floor(v.z))) base += .062;
       const height = base + .034;
-      const edge = a => [v.x+.42*Math.cos(a),height,v.z+.31*Math.sin(a),.09,0,0];
+      const rx=v.dog ? .29 : .42, rz=v.dog ? .26 : .31;
+      const edge = a => [v.x+rx*Math.cos(a),height,v.z+rz*Math.sin(a),.09,0,0];
       for (let i=0; i<8; i++) {
         smoke.push(v.x,height,v.z,.085,.38,0,...edge(i*Math.PI/4),...edge((i+1)*Math.PI/4));
       }
@@ -2441,10 +2595,15 @@ function drawGlyph(mesh, glyph, x, y, z, size, angle, red = false) {
     const c = face(1, 1, depth), d = face(0, 1, depth);
     mesh.push(...a, ...b, ...c, ...a, ...c, ...d);
   }
-  for (const [[u,v], [a,b], vertical] of glyphEdges[glyph]) {
-    const shade = .46 + .31 * vertical + .12 * Math.abs(sin);
-    quad(mesh, point(u,v,-halfDepth), point(a,b,-halfDepth),
-      point(a,b,halfDepth), point(u,v,halfDepth), [shade, 0, style + 1]);
+  // Extrude each contour edge directly without allocating four points per edge.
+  const dx = sin*halfDepth, dz = cos*halfDepth, light = .46 + .12*Math.abs(sin);
+  for (const edge of glyphEdges[glyph]) {
+    const a=(edge[0][0]-.5)*size, b=(edge[1][0]-.5)*size;
+    const ax=x+a*cos, ay=y+(.5-edge[0][1])*size, az=z-a*sin;
+    const bx=x+b*cos, by=y+(.5-edge[1][1])*size, bz=z-b*sin;
+    const tint=light+.31*edge[2], side=style+1;
+    mesh.push(ax-dx,ay,az-dz,tint,0,side, bx-dx,by,bz-dz,tint,0,side, bx+dx,by,bz+dz,tint,0,side,
+              ax-dx,ay,az-dz,tint,0,side, bx+dx,by,bz+dz,tint,0,side, ax+dx,ay,az+dz,tint,0,side);
   }
 }
 
@@ -2857,7 +3016,8 @@ function packScenery() {
     }
     const center = low.map((value, axis) => (value + high[axis]) / 2);
     const radius = Math.hypot(...high.map((value, axis) => (value - low[axis]) / 2));
-    batches.push({ center, radius, interior:key.startsWith('inside:'), first: offset / 6, count: mesh.length / 6 });
+    const range = key.startsWith('inside:') ? 12 : key.startsWith('detail:') ? 36 : Infinity;
+    batches.push({ center, radius, limit:(radius+range)**2, first: offset / 6, count: mesh.length / 6 });
     vertices.set(mesh, offset);
     offset += mesh.length;
   }
@@ -2878,7 +3038,7 @@ function drawScenery(batches, matrix, lens) {
   const sideMargin = Math.hypot(lens[0], 1), topMargin = Math.hypot(lens[5], 1);
   let first = 0, count = 0;
   for (const batch of batches) {
-    if (batch.interior && (batch.center[0]-player.x)**2+(batch.center[2]-player.z)**2 > (batch.radius+18)**2) continue;
+    if ((batch.center[0]-player.x)**2+(batch.center[2]-player.z)**2 > batch.limit) continue;
     if (!batchVisible(batch, matrix, lens, sideMargin, topMargin)) continue;
     if (count && batch.first !== first + count) {
       gl.drawArrays(gl.TRIANGLES, first, count);
@@ -2945,6 +3105,48 @@ function bakeShadows(position, vertexCount) {
   return size;
 }
 
+// One repeatable texture packs grass, limewash, dusty ground and floor tiles.
+// Build it independently of the village seed, then let mipmaps filter it in motion.
+function createSurfaceTexture(program) {
+  const pixels = new Uint8ClampedArray(256 * 256 * 4);
+  let seed=173;
+  const rand=()=> (seed = (Math.imul(seed,1664525)+1013904223)>>>0) / 4294967296;
+  const index=(x,y)=>4*((x&255)+256*(y&255));
+  for(let i=0;i<pixels.length;i+=4) {
+    const x=(i>>2)&255, y=i>>10, grain=(rand()-.5)*54;
+    pixels[i]=128+grain;
+    pixels[i+1]=128+grain*.88;
+    pixels[i+2]=128+grain*.8;
+    pixels[i+3]=((x%32)<1 || (y%32)<1 ? 62 : ((x>>5)+(y>>5))%2 ? 140 : 120)+grain*.4;
+  }
+  // Wrap soft patches and short strokes across both seams.
+  for(let i=0;i<940;i++) {
+    const x=rand()*256|0, y=rand()*256|0, r=3+(rand()*19|0), value=(rand()-.5)*53;
+    for(let v=-r;v<=r;v++) for(let u=-r;u<=r;u++) {
+      const weight=1-(u*u+v*v)/(r*r);
+      if(weight<=0) continue;
+      const at=index(x+u,y+v), d=weight*value;
+      pixels[at]+=d;
+      pixels[at+1]+=d*.7;
+      pixels[at+2]+=d*.63;
+    }
+    for(let j=-1;j<=1;j++) {
+      const h=3+rand()*4, lean=j*.58+rand()*.4;
+      for(let k=0;k<h;k++) pixels[index(x+Math.round(k*lean),y+k)]+=j===1?73:-56;
+    }
+    const at=index(x,y);
+    pixels[at+1]-=72; pixels[index(x+1,y)+1]-=42;
+    pixels[at+2]+=value>0?74:-62;
+  }
+  gl.activeTexture(gl.TEXTURE2);
+  gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,256,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(pixels.buffer));
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  gl.uniform1i(gl.getUniformLocation(program,'materials'),2);
+  gl.activeTexture(gl.TEXTURE0);
+}
+
 function start() {
   buildVillage();
   reset();
@@ -2961,7 +3163,7 @@ function start() {
     varying mediump vec3 shade;
     varying mediump float depth;
     varying highp vec3 world;
-    varying mediump float rows;
+    varying mediump float material;
     varying mediump float water;
     void main() {
       world = position;
@@ -2978,8 +3180,9 @@ function start() {
         world.x += .069 * sin(seconds * 2.2 + position.x * .8 + position.z * .71);
         world.z += .042 * cos(seconds * 1.64 + position.x);
       } else shade.b -= 2. * water;
-      rows = step(1.5, tint.g);
-      shade.g -= 2. * rows;
+      // Material IDs ride in unused green ranges of the static tint.
+      material = scenery ? floor(tint.g * .5) : 0.;
+      shade.g -= 2. * material;
       if (crops) {
         float range = distance(position.xz, actor.xz);
         world.y -= 1.14 * smoothstep(15., 23., range);
@@ -3012,9 +3215,9 @@ function start() {
     varying mediump vec3 shade;
     varying mediump float depth;
     varying highp vec3 world;
-    varying mediump float rows;
+    varying mediump float material;
     varying mediump float water;
-    uniform sampler2D sunMap;
+    uniform sampler2D sunMap, materials;
     uniform sampler2D letterAtlas;
     uniform int effect;
     uniform float texel;
@@ -3042,34 +3245,47 @@ function start() {
       }
       vec2 offset = (world.xz + vec2(.82, .58) * world.y + vec2(0., 10.)) / 196.;
       vec2 uv = offset + .5;
-      // A continuous tent filter blends shadow comparisons across texel boundaries.
-      vec2 cellUV = uv / texel - .5;
-      vec2 nearest = floor(cellUV + .5);
-      vec2 base = (nearest + .5) * texel;
-      vec2 fraction = cellUV - nearest;
+      float extent = max(abs(offset.x), abs(offset.y));
       float shadow = 0.;
-      for (int i = -1; i <= 1; i++) {
-        for (int j = -1; j <= 1; j++) {
-          vec2 tap = vec2(float(i), float(j));
-          vec2 weight = 1.5 - abs(tap - fraction);
-          shadow += weight.x * weight.y * covered(base + tap * texel);
+      if (extent < .495) {
+        // Keep the soft tent filter nearby. At distance a texel is subpixel.
+        if (depth > 65.) {
+          shadow = covered(uv);
+        } else {
+          vec2 cellUV = uv / texel - .5;
+          vec2 nearest = floor(cellUV + .5);
+          vec2 base = (nearest + .5) * texel;
+          vec2 fraction = cellUV - nearest;
+          for (int i = -1; i <= 1; i++) {
+            for (int j = -1; j <= 1; j++) {
+              vec2 tap = vec2(float(i), float(j));
+              vec2 weight = 1.5 - abs(tap - fraction);
+              shadow += weight.x * weight.y * covered(base + tap * texel);
+            }
+          }
+          vec2 norm = 2.5 - abs(fraction);
+          shadow /= norm.x * norm.y;
         }
+        shadow *= 1. - smoothstep(.43, .495, extent);
       }
-      vec2 norm = 2.5 - abs(fraction);
-      shadow /= norm.x * norm.y;
-      shadow *= 1. - smoothstep(.43, .495, max(abs(offset.x), abs(offset.y)));
       vec2 delta = world.xz - actor.xz - vec2(.18, .12);
       float above = clamp(actor.y - surface, 0., 1.5);
       float contact = (1. - smoothstep(.022, .36 + above * .27, dot(delta, delta))) *
         (1. - smoothstep(.08, .31, abs(world.y - surface))) * (1. - above * .47);
       vec3 lit = shade * mix(vec3(1.095, 1.04, .947), vec3(.64, .71, .83), shadow);
       lit *= 1. - contact * .37;
-      lit *= 1. - rows * (.065 + .065 * cos(world.x * 8.37758)) * (1. - smoothstep(40., 82., depth));
-      // A small amount of fine surface variation breaks up the flat plaster and earth.
-      vec3 cell = fract(floor(world * 31.) * vec3(.1031, .11369, .13787));
-      cell += dot(cell, cell.yzx + 19.19);
-      float fleck = fract((cell.x + cell.y) * cell.z) - .5;
-      lit *= 1. + .016 * fleck * (1. - smoothstep(4., 16., depth));
+      if (material > .5) {
+        if (material < 1.5) {
+          lit *= 1. - (.065 + .065 * cos(world.x * 8.37758)) * (1. - smoothstep(40., 82., depth));
+        } else {
+          bool plaster = material > 2.5 && material < 3.5;
+          vec2 coords = plaster ? vec2(world.x + world.z,world.y)*.31 : world.xz*.20;
+          vec4 grain = texture2D(materials,coords) - .5;
+          if (material < 2.5) lit *= 1. + vec3(.49,.40,.64)*grain.r;
+          else if (plaster) lit *= 1. + .40*grain.g - .11*(1.-smoothstep(.12,1.2,world.y));
+          else lit *= 1. + (material < 4.5 ? .27*grain.b : .60*grain.a);
+        }
+      }
       if (water > .5) {
         float swell = sin(world.z * 5.7 + .52 * sin(world.x * 2.4) - seconds * 2.05);
         float gaps = sin(world.x * 3.1 + world.z * .76 + seconds * .59);
@@ -3110,6 +3326,7 @@ function start() {
   gl.uniform1f(gl.getUniformLocation(program, 'texel'), 1 / shadowSize);
   const effect = gl.getUniformLocation(program, 'effect');
   createLetterTexture(program);
+  createSurfaceTexture(program);
   const crops = gl.getUniformLocation(program, 'crops');
   const seconds = gl.getUniformLocation(program, 'seconds');
   const actor = gl.getUniformLocation(program, 'actor');
@@ -3152,7 +3369,7 @@ function start() {
     bindVertexBuffer(land);
     drawScenery(batches, matrix, lens);
     gl.uniform1i(crops, 1);
-    drawCrops(bindVertexBuffer);
+    drawCrops(bindVertexBuffer, matrix, lens);
     gl.uniform1i(crops, 0);
     gl.uniform1i(scenery, 0);
     const actors = onMenu?[]:character(), glow = [], smoke = [], glyphMesh = [];
