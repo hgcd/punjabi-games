@@ -1,18 +1,31 @@
 <!doctype html>
-<html lang="en">
+<html lang="pa">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#272e1f">
-<title>Punjabi Village Explorer</title>
+<title>ਪੰਜਾਬੀ ਪਿੰਡ ਦੀ ਸੈਰ</title>
 <style>
+  html,body { touch-action:none; overscroll-behavior:none; height:100%; -webkit-text-size-adjust:100%; }
+  button { touch-action:manipulation; }
+  #pause { width:48px; height:48px; border-radius:50%; right:calc(var(--right-edge) + 5px);
+    bottom:calc(var(--bottom-edge) + clamp(76px,17vmin,94px) + 18px); }
+  #pause-dialog { border:1px solid #ffedbe66; color:#fff4d6; text-align:center;
+    min-width:min(285px,90vw); box-shadow:0 12px 55px #0a192b66; }
+  #pause-dialog::backdrop { background:#0d1d2c80; }
+  #pause-dialog h2 { margin:0 0 16px; font:30px var(--punjabi-font); }
+  #pause-dialog p { margin:0 0 18px; color:#b5d6e6; }
+  #result { font-weight:400; }
+  /* Braah One from Google Fonts. License included below. */
+  @font-face { font-family:'Braah One'; src:url(data:font/woff2;base64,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) format('woff2'); font-weight:400; }
+
   * { box-sizing: border-box; }
-  body { margin: 0; overflow: hidden; background: #b8d4c5; color: #fff6df; font: 15px system-ui, sans-serif; }
+  body { margin: 0; overflow: hidden; background: #b8d4c5; color: #fff6df; font: 18px var(--punjabi-font); }
   #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none;
     background: radial-gradient(ellipse at 22% 42%, #ffebbc80, transparent 47%),
       linear-gradient(#79acc4, #bad4cf 29%, #f3dbc0 56%, #faecd2); }
   :root {
-    --punjabi-font: "Gurmukhi Sangam MN", "Noto Sans Gurmukhi", "Nirmala UI", Raavi, sans-serif;
+    --punjabi-font: "Braah One", "Gurmukhi Sangam MN", "Noto Sans Gurmukhi", "Nirmala UI", Raavi, sans-serif;
     --left-edge: max(12px, env(safe-area-inset-left));
     --right-edge: max(12px, env(safe-area-inset-right));
     --bottom-edge: max(14px, env(safe-area-inset-bottom));
@@ -20,7 +33,7 @@
   .letters { position: fixed; top: max(12px, env(safe-area-inset-top)); display: flex;
     flex-wrap: wrap; pointer-events: none; --letter-size: clamp(18px, 5.5vw, 36px); }
   #player-letters { left: var(--left-edge); right: calc(var(--right-edge) + 5 * var(--letter-size) + 8px); }
-  #robot-letters { right: var(--right-edge); }
+  #robot-letters { right: var(--right-edge); max-width: calc(5 * var(--letter-size)); justify-content:flex-end; }
   /* These slots position the WebGL glyphs and retain their accessible text. */
   .letters span { flex: none; width: var(--letter-size); height: var(--letter-size); color: transparent;
     font: 700 var(--letter-size)/1 var(--punjabi-font); }
@@ -43,27 +56,123 @@
   #scene[data-drag] { cursor:grabbing; }
   #outcome { position: fixed; inset: 0; background: #0d1d2c66; text-align: center; z-index: 2; }
   #outcome:not([hidden]) { display: grid; place-items: center; }
-  #outcome section { background: #142436f7; border-radius: 18px; padding: 26px; }
+  #pause-dialog, #outcome section { background: #142436f7; border-radius: 18px; padding: 26px; }
   #result { margin: 0; color: #9ae7ff; }
-  #outcome button { border: 0; background: #87deff; color: #112135; border-radius: 10px;
-    padding: 11px 23px; font: 700 16px system-ui; cursor: pointer; }
+  #resume, #outcome button { border: 0; background: #87deff; color: #112135; border-radius: 10px;
+    padding: 11px 23px; font: 20px var(--punjabi-font); cursor: pointer; }
   #error { position: fixed; inset: 40% 20% auto; padding: 20px; background: #22291f; border-radius: 12px; }
 </style>
+<!--
+Copyright 2020-2023 The Braah Font Project Authors (https://github.com/artandtype/Braah)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+https://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+-->
 </head>
 <body>
-<canvas id="scene" aria-label="Punjabi village. Drag to look and turn. Double-tap the scene to jump."></canvas>
-<aside class="letters" id="player-letters" aria-label="Your collected Punjabi letters" aria-live="polite"></aside>
-<aside class="letters" id="robot-letters" aria-label="Punjabi letters collected by the robots" aria-live="polite"></aside>
+<canvas id="scene" aria-label="ਆਲੇ-ਦੁਆਲੇ ਵੇਖਣ ਲਈ ਉਂਗਲ ਘੁਮਾਓ। ਛਾਲ ਮਾਰਨ ਲਈ ਦੋ ਵਾਰ ਛੋਹਵੋ।"></canvas>
+<aside class="letters" id="player-letters" aria-label="ਤੁਹਾਡੇ ਇਕੱਠੇ ਕੀਤੇ ਅੱਖਰ" aria-live="polite"></aside>
+<aside class="letters" id="robot-letters" aria-label="ਰੋਬੋਟਾਂ ਦੇ ਇਕੱਠੇ ਕੀਤੇ ਅੱਖਰ" aria-live="polite"></aside>
 <div id="outcome" hidden role="dialog" aria-labelledby="result">
-  <section><h2 id="result"></h2><p id="summary"></p><button id="again">Play again</button></section>
+  <section><h2 id="result"></h2><p id="summary"></p><button id="again">ਦੁਬਾਰਾ ਖੇਡੋ</button></section>
 </div>
-<button class="pad" id="forward" aria-label="Hold to move forward. Press higher to run faster." title="Hold to move · Higher is faster">
+<button class="pad" id="forward" aria-label="ਅੱਗੇ ਜਾਣ ਲਈ ਦੱਬੀ ਰੱਖੋ। ਤੇਜ਼ ਦੌੜਨ ਲਈ ਉੱਪਰ ਦੱਬੋ।" title="ਤੇਜ਼ ਦੌੜਨ ਲਈ ਉੱਪਰ ਦੱਬੋ">
   <svg viewBox="0 0 48 136" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M7 34 24 16 41 34M24 18V80" stroke-width="6"/>
     <path d="M10 95H38M14 108H34M18 121H30" stroke-width="4" opacity=".73"/>
   </svg>
 </button>
-<button class="pad" id="strike" aria-label="ਵਾਰ (Strike)" title="Strike (X)">
+<button class="pad" id="strike" aria-label="ਵਾਰ ਕਰੋ" title="ਵਾਰ ਕਰੋ">
   <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <g transform="rotate(43 32 32)">
       <path d="M32 5v54" stroke-width="6"/>
@@ -73,7 +182,17 @@
     <path d="M9 32Q10 19 24 11M16 32Q18 25 24 21M36 46Q48 44 55 33" stroke-width="3"/>
   </svg>
 </button>
-<p id="error" hidden>This prototype needs WebGL. Try opening this file in a browser with hardware acceleration enabled.</p>
+<button class="pad" id="pause" aria-label="ਖੇਡ ਰੋਕੋ" title="ਖੇਡ ਰੋਕੋ">
+  <svg width="22" height="22" viewBox="0 0 22 22" fill="currentColor" aria-hidden="true">
+    <rect x="4" y="3" width="5" height="16" rx="1.5"/><rect x="13" y="3" width="5" height="16" rx="1.5"/>
+  </svg>
+</button>
+<dialog id="pause-dialog" aria-labelledby="pause-title">
+  <h2 id="pause-title">ਖੇਡ ਰੁਕੀ ਹੋਈ ਹੈ</h2>
+  <p id="progress"></p>
+  <button id="resume" autofocus>ਖੇਡ ਜਾਰੀ ਰੱਖੋ</button>
+</dialog>
+<p id="error" hidden>ਖੇਡ ਚਲਾਉਣ ਲਈ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਗ੍ਰਾਫ਼ਿਕਸ ਐਕਸਲਰੇਸ਼ਨ ਚਾਲੂ ਕਰੋ।</p>
 <script>
 'use strict';
 
@@ -847,7 +966,9 @@ function tractor(x, z) {
   segment(mesh, pose, [.32, 2.38, -1.17], [.32, 2.46, -1.26], .062, .06, rubber);
 }
 
+const clotheslines=[];
 function roofLaundry(x, z, facing) {
+  clotheslines.push({x,z});
   const mesh = meshAt(x, z), pose = site(x, z, facing);
   for (const end of [-1, 1]) {
     segment(mesh, pose, [end * 1.6, 3.18, 0], [end * 1.6, 5.01, 0], .034, .025, '684634');
@@ -1650,7 +1771,7 @@ function drawResidents(actors, eye, lens, smoke) {
   return actorBuffer.subarray(0,offset);
 }
 
-const robotCount = 25;
+const robotCount = 20;
 const patrolPoints = roads.flatMap(r=>r.points).filter(([x,z])=>inCore(x,z));
 function inCore(x,z) {
   return Math.abs(x)<64 && z>-28 && z<72;
@@ -1665,8 +1786,8 @@ function choosePatrol(robot) {
 function resetRobots() {
   robots.length=0;
   for(let i=0;i<robotCount;i++){
-    // Scatter nine through the lanes and four per compass sector in the fields.
-    const field=i>=9, sector=(i-9)%4;
+    // Scatter eight through the lanes and three per compass sector in the fields.
+    const field=i>=8, sector=(i-8)%4;
     let x,z;
     do {
       if(field){
@@ -1700,7 +1821,8 @@ function canShuffle(robot, x, z) {
 }
 
 const fleeRange = 6.1; // Approximately twenty feet.
-const escapeSpeed = runSpeed * .89;
+const robotPace = .9;
+const escapeSpeed = runSpeed * .89 * robotPace;
 const hitStun = .61;
 const flashDuration = .105;
 
@@ -1750,7 +1872,7 @@ function updateRobots(dt) {
         const inbound = !inCore(robot.x,robot.z);
         const nearGoal = (robot.goalX-robot.x)**2+(robot.goalZ-robot.z)**2 < 6**2;
         if (nearGoal || robot.searchTime<=0) choosePatrol(robot);
-        robot.speed = inbound ? 2.35+choice*.9 : choice<.2 ? 0 : choice<.34 ? 3.6 : 1.64;
+        robot.speed = robotPace * (inbound ? 2.35+choice*.9 : choice<.2 ? 0 : choice<.34 ? 3.6 : 1.64);
         const toward = Math.atan2(robot.goalX-robot.x,robot.goalZ-robot.z);
         robot.heading = toward + (random()-.5)*(inbound ? 1.05 : 3.25);
         if(!robot.speed) robot.scan = robot.facing;
@@ -1915,8 +2037,8 @@ function drawRobot(mesh, glow, robot) {
 }
 
 const gurmukhi = [...'ੳਅੲਸਹਕਖਗਘਙਚਛਜਝਞਟਠਡਢਣਤਥਦਧਨਪਫਬਭਮਯਰਲਵੜ'];
-const robotLimit = 5;
-const letterFont = '"Gurmukhi Sangam MN", "Noto Sans Gurmukhi", "Nirmala UI", Raavi, sans-serif';
+const robotLimit = 10;
+const letterFont = '"Braah One", "Gurmukhi Sangam MN", "Noto Sans Gurmukhi", "Nirmala UI", Raavi, sans-serif';
 const glyphSize = 96, atlasColumns = 7, atlasRows = Math.ceil(gurmukhi.length/atlasColumns);
 const glyphEdges = gurmukhi.map(() => []);
 const letters = [];
@@ -1924,36 +2046,57 @@ const playerLetters = document.querySelector('#player-letters');
 const robotLetters = document.querySelector('#robot-letters');
 const outcome = document.querySelector('#outcome');
 let collected, stolen, finished, huntTime;
+let paused=false;
+const pauseDialog=document.querySelector('#pause-dialog');
+const digits=n=>String(n).replace(/[0-9]/g,d=>'੦੧੨੩੪੫੬੭੮੯'[d]);
+function setPaused(value) {
+  if(finished || paused===value) return;
+  paused=value;
+  keys.clear();
+  releaseControls();
+  jumpQueued=running=playerRunning=false;
+  lastForward=-Infinity;
+  if(paused) {
+    document.querySelector('#progress').textContent='ਤੁਸੀਂ '+digits(collected)+' / ੩੫  ·  ਰੋਬੋਟ '+digits(stolen)+' / '+digits(robotLimit);
+    pauseDialog.showModal();
+  } else {
+    pauseDialog.close();
+    document.querySelector('#pause').blur();
+  }
+}
+document.querySelector('#pause').addEventListener('click',()=>setPaused(true));
+document.querySelector('#resume').addEventListener('click',()=>setPaused(false));
+pauseDialog.addEventListener('cancel',event=>{event.preventDefault();setPaused(false);});
 let locations;
 
 // Each district contributes one letter. The coordinates describe search
 // areas around landmarks, with the exact hiding place picked each round.
 const letterDistricts = [
-  { x: -8, z: 12, radius: 5 },
-  { x: 10, z: 15, radius: 5 },
+  { roof:'Blue shutters' },
+  { roof:'Square house' },
   { x: -22, z: 22, radius: 6 },
-  { x: 39, z: 46, radius: 12 },
+  { roof:'Cotton house' },
   { x: 2, z: 36, radius: 7 },
-  { x: -44, z: 32, radius: 14 },
+  { roof:'Mill lane' },
   { x: -10, z: -72, radius: 11 },
   { x: 96, z: 46, radius: 11 },
   { x: 152, z: 52, radius: 12 },
-  { x: -142, z: 28, radius: 12 },
+  { roof:'West pump cottage' },
   // Courtyards and lanes in the expanded core.
   { x:-56, z:44, radius:8 }, { x:-34, z:64, radius:7 },
   { x:-21, z:48, radius:7 }, { x:-42, z:11, radius:8 },
-  { x:-55, z:-10, radius:8 }, { x:-31, z:-18, radius:8 },
+  { x:-55, z:-10, radius:8 }, { x:-81, z:-32, radius:9, wheat:true },
   { x:-14, z:26, radius:5 }, { x:12, z:28, radius:6 },
   { x:20, z:19, radius:6 }, { x:14, z:50, radius:7 },
-  { x:1, z:67, radius:7 }, { x:31, z:65, radius:8 },
+  { x:17, z:96, radius:8, wheat:true }, { x:31, z:65, radius:8 },
   { x:54, z:57, radius:8 }, { x:56, z:39, radius:7 },
   { x:57, z:12, radius:9 }, { x:36, z:15, radius:8 },
   { x:35, z:3, radius:6 }, { x:24, z:-11, radius:7 },
-  { x:1, z:-9, radius:5 }, { x:45, z:-12, radius:7 },
+  { x:1, z:-9, radius:5 }, { x:107, z:-68, radius:8, wheat:true },
   // Remote farmhouses, the southern lane and wheat.
-  { x:-147, z:11, radius:9 }, { x:133, z:38, radius:8 },
-  { x:3, z:-55, radius:6 }, { x:-60, z:81, radius:10 },
-  { x:77, z:17, radius:10 }
+  { x:-147, z:11, radius:9 }, { roof:'East pump house' },
+  { x:3, z:-55, radius:6 }, { x:-60, z:81, radius:10, wheat:true },
+  { x:77, z:17, radius:10, wheat:true }
 ];
 
 function hasCover(ax, ay, az, bx, by, bz) {
@@ -1969,7 +2112,21 @@ function hasCover(ax, ay, az, bx, by, bz) {
 
 function villageLocations() {
   const route = roads.flatMap(road => roadCurve(road.points, road.width));
-  return letterDistricts.map(({x: cx, z: cz, radius}) => {
+  return letterDistricts.map(({x: cx, z: cz, radius, roof, wheat}) => {
+    if(roof){
+      const h=houses.find(h=>h.name===roof);
+      const pose=site(h.x,h.z,h.facing), spots=[];
+      // Stay inside the parapet and away from tanks, pipes and clotheslines.
+      for(let u=-h.w/2+1;u<=h.w/2-1;u+=.5) {
+        for(let v=-h.d/2+1;v<=h.d/2-1;v+=.5){
+          const [x,y,z]=pose([u,3.18,v]);
+          if(nearbySolids(x,z).some(b=>b.y1>y+.04 && x>b.x0-.8 && x<b.x1+.8 && z>b.z0-.8 && z<b.z1+.8)) continue;
+          if(clotheslines.some(line=>Math.abs(x-line.x)<2 && Math.abs(z-line.z)<.67)) continue;
+          spots.push({x,y,z,roof});
+        }
+      }
+      return spots;
+    }
     const spots = [];
     // Only road points within two radii of the nearest one can be nearest to a sample.
     let nearestCenter=Infinity;
@@ -1989,6 +2146,7 @@ function villageLocations() {
           spots.push({x,z,y,inWheat: true});
           continue;
         }
+        if(wheat) continue;
         let nearest, distance = Infinity;
         for (const [a,b] of localRoute) {
           const gap = (a-x)**2 + (b-z)**2;
@@ -2032,9 +2190,9 @@ function showScore() {
   if (!lost && letters.length) return;
   finished = true;
   releaseControls();
-  document.querySelector('#result').textContent = lost ? 'Robots win' : 'You win!';
-  document.querySelector('#summary').textContent = 'You collected ' + collected +
-    (collected === 1 ? ' letter.' : ' letters.') + ' The robots collected ' + stolen + '.';
+  document.querySelector('#result').textContent = lost ? 'ਰੋਬੋਟ ਜਿੱਤ ਗਏ!' : 'ਤੁਸੀਂ ਜਿੱਤ ਗਏ!';
+  document.querySelector('#summary').textContent = 'ਤੁਹਾਡੇ ਅੱਖਰ ' + digits(collected) +
+    '  ·  ਰੋਬੋਟਾਂ ਦੇ ਅੱਖਰ ' + digits(stolen);
   outcome.hidden = false;
 }
 
@@ -2075,7 +2233,7 @@ function collectLetters(dt) {
     const f = letters[i];
     const close = actor => (actor.x-f.x)**2 + (actor.z-f.z)**2 < .94**2;
     const foundByPlayer = close(player) && Math.abs(player.y-f.y) < 1.25;
-    if (!foundByPlayer && !robots.some(r => r.hits < hitsToDisable && !r.stun && close(r))) continue;
+    if (!foundByPlayer && (f.roof || !robots.some(r => r.hits < hitsToDisable && !r.stun && close(r)))) continue;
     if (foundByPlayer) {
       collected++;
       pickups.push({x:f.x,y:f.y+(f.inWheat?.65:1.13),z:f.z,age:0,phase:f.phase});
@@ -2096,7 +2254,7 @@ function createLetterTexture(program) {
   atlas.width = glyphSize * atlasColumns;
   atlas.height = glyphSize * atlasRows;
   const context = atlas.getContext('2d');
-  context.font = 'bold 76px ' + letterFont;
+  context.font = '76px ' + letterFont;
   context.fillStyle = 'white';
   for (const [index, glyph] of gurmukhi.entries()) {
     const bounds = context.measureText(glyph);
@@ -2196,12 +2354,12 @@ function hudGeometry(height,animate) {
 function drawLetter(mesh, glow, letter) {
   const { x, y: floor, z, glyph, phase } = letter;
   const t = huntTime + phase;
-  const y = floor + (letter.inWheat ? .65 : 1.13) + .12 * Math.sin(t * 2.7);
+  const y = floor + (letter.inWheat ? .65 : letter.roof ? .88 : 1.13) + .12 * Math.sin(t * 2.7);
   // Distant crop rows flatten into the terrain, so keep tucked letters hidden
   // until the player approaches the tall plants around them.
   const distance = Math.hypot(x-player.x,z-player.z);
   if (distance > 60) return;
-  const scale = letter.inWheat ? 1 - smoothstep(13, 20, distance) : 1;
+  const scale = letter.inWheat ? 1 - smoothstep(13,20,distance) : letter.roof ? 1 - smoothstep(19,30,distance) : 1;
   if (scale <= 0) return;
   drawGlyph(mesh, glyph, x, y, z, 1.21 * scale, 2 * t);
   const right = Math.cos(player.facing), back = -Math.sin(player.facing);
@@ -2316,7 +2474,7 @@ function pressed(code) {
   return keys.has(code);
 }
 function update(dt) {
-  if (finished) return;
+  if (paused || finished) return;
   player.idle += dt;
   player.jumpAge += dt;
   for (const puff of dust) if (puff.age < .38) puff.age += dt;
@@ -2825,10 +2983,12 @@ function start() {
   const surface = gl.getUniformLocation(program, 'surface');
   const animateHud = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let previous = performance.now();
-  let accumulator = 0;
+  let accumulator = 0, sceneTime=0;
   function frame(now) {
     const elapsed = clamp((now - previous) / 1000, 0, .05);
     previous = now;
+    if(paused){ requestAnimationFrame(frame); return; }
+    sceneTime+=elapsed;
     accumulator += elapsed;
     while (accumulator >= 1 / 120) {
       update(1 / 120);
@@ -2841,7 +3001,7 @@ function start() {
       canvas.width = width;
       canvas.height = height;
     }
-    gl.uniform1f(seconds, (now / 1000) % 10000);
+    gl.uniform1f(seconds, sceneTime % 10000);
     gl.uniform3f(actor, player.x, player.y, player.z);
     gl.uniform1f(surface, player.floor);
     gl.viewport(0, 0, width, height);
@@ -2931,6 +3091,12 @@ function start() {
 const controls = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ArrowLeft', 'ArrowRight',
   'ArrowUp', 'ArrowDown', 'KeyR', 'KeyX']);
 window.addEventListener('keydown', event => {
+  if(event.code==='KeyP' && !event.repeat && !event.metaKey && !event.ctrlKey && !event.altKey){
+    event.preventDefault();
+    setPaused(!paused);
+    return;
+  }
+  if(paused) return;
   if (event.altKey || event.ctrlKey || event.metaKey || !controls.has(event.code)) return;
   if (event.code === 'Space' && event.target instanceof HTMLButtonElement) return;
   event.preventDefault();
@@ -2939,6 +3105,15 @@ window.addEventListener('keydown', event => {
 });
 window.addEventListener('keyup', event => keys.delete(event.code));
 window.addEventListener('blur', () => { keys.clear(); clearActions(); });
+
+// Keep Safari's pinch and double-tap gestures out of the play surface.
+// Pointer events still supply both thumb contacts to the game.
+for(const type of ['gesturestart','gesturechange','gestureend','dblclick']) {
+  window.addEventListener(type,event=>event.preventDefault(),{passive:false});
+}
+for(const el of [canvas,forwardButton,document.querySelector('#strike')]){
+  el.addEventListener('touchend',event=>{if(event.cancelable)event.preventDefault();},{passive:false});
+}
 
 // Movement and aiming own separate pointers so both thumbs can work together.
 function setPace(event) {
@@ -2968,7 +3143,7 @@ function releaseControls() {
   lastTap=null;
 }
 forwardButton.addEventListener('pointerdown',event=>{
-  if(finished || event.button!==0 || drive.id!==null) return;
+  if(paused || finished || event.button!==0 || drive.id!==null) return;
   event.preventDefault();
   drive.id=event.pointerId;
   forwardButton.setPointerCapture(drive.id);
@@ -2981,7 +3156,7 @@ for(const type of ['pointerup','pointercancel','lostpointercapture']){
   });
 }
 canvas.addEventListener('pointerdown',event=>{
-  if(finished || event.button!==0 || look.id!==null) return;
+  if(paused || finished || event.button!==0 || look.id!==null) return;
   event.preventDefault();
   Object.assign(look,{id:event.pointerId,x:event.clientX,y:event.clientY,start:event.timeStamp,drag:false});
   canvas.setPointerCapture(look.id);
@@ -3018,15 +3193,19 @@ for(const type of ['pointercancel','lostpointercapture']) {
 }
 const strikeButton=document.querySelector('#strike');
 strikeButton.addEventListener('pointerdown',event=>{
-  if(finished || event.button!==0) return;
+  if(paused || finished || event.button!==0) return;
   event.preventDefault();
   beginAction('KeyX',event.timeStamp);
 });
 strikeButton.addEventListener('click',event=>{
-  if(!finished && event.detail===0) beginAction('KeyX',event.timeStamp);
+  if(!paused && !finished && event.detail===0) beginAction('KeyX',event.timeStamp);
 });
 document.querySelector('#again').onclick = reset;
-if (gl) start();
+if (gl) {
+  // The atlas is drawn once. Wait for the embedded Gurmukhi font first.
+  if(document.fonts) document.fonts.load('76px "Braah One"',gurmukhi.join('')).then(start,start);
+  else start();
+}
 </script>
 </body>
 </html>
